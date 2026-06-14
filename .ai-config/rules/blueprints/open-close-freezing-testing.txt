@@ -1,0 +1,56 @@
+Open‑Close Freezing Testing Blueprint – Beer Tap Dispenser
+
+1. Purpose
+   Enforce the Open‑Closed Principle (Manifesto §7) mechanically using FreezingArchRule. Prevent accidental modifications to public interfaces of stable domain packages. Ensure any deliberate change is explicit, documented, and reviewed via a baseline update process.
+
+2. Scope
+   This blueprint covers the freezing of stable packages: domain.port.in, domain.port.out, domain.service, domain.model. It does not cover general ArchUnit rules (see architecture-testing.txt), CI pipeline configuration, or performance testing. It applies to all backend modules.
+
+3. Core Content
+
+   3.1 Tools
+        - ArchUnit FreezingArchRule.
+        - All freezing rules are implemented in the shared‑architecture‑testing module (com.festival.shared.testing.arch.FreezingRules).
+        - Baselines are stored as text files in shared‑architecture‑testing/freezing‑baselines/.
+
+   3.2 Frozen Packages
+        The following packages are considered stable and must be frozen:
+        - domain.port.in.* – all use case interfaces and command objects
+        - domain.port.out.* – all repository and publisher interfaces
+        - domain.service.* – domain services (pure logic)
+        - domain.model.* – entity and value object public methods
+
+   3.3 What Is Checked
+        FreezingArchRule wraps an ArchRule that defines the allowed structure (e.g., classes in domain.port.in should be interfaces or records). It then records the current state of that rule's violations (if any) in a baseline. Future modifications that alter the public API of these packages (new methods, changed signatures, removed classes) will either introduce new violations or change the set of classes, breaking the build unless the baseline is deliberately updated.
+
+   3.4 Baseline Management
+        - Baseline files are named <module>-<package>.txt (e.g., backend-domain-port-in.txt).
+        - Baselines are never updated automatically by the build.
+        - To update a baseline:
+          a. Document the intended change in an ADR or blueprint update explaining why the frozen contract must be modified.
+          b. Run the test with the system property archunit.freeze.refresh=true to regenerate the baseline.
+          c. Commit the updated baseline along with the ADR.
+        - Any PR that modifies a baseline without an accompanying ADR is rejected.
+
+4. Examples
+   Scenario: Adding a new method to a frozen use case interface.
+   1. Developer adds method; CI build fails because FreezingArchRule detects new violation.
+   2. Developer writes an ADR explaining the need and the impact.
+   3. After ADR approval, developer runs the freezing test with archunit.freeze.refresh=true, regenerating the baseline.
+   4. Developer commits the updated baseline and the ADR together.
+   5. The build becomes green again, and the PR can be merged.
+
+5. Enforcement
+   - Freezing tests run as part of mvn test.
+   - A failing freezing test blocks merging.
+   - The code review checklist (code_reviews.md) includes an explicit check: "No modification to frozen packages without ADR and baseline update."
+
+6. Relationship to Manifesto and Other Blueprints
+   Implements Manifesto Principle 7 (Open‑Closed Principle). Uses shared‑architecture‑testing module. References ADR‑0001 and hexagonal‑architecture.txt for package definitions. Complements architecture-testing.txt (which covers non‑freezing rules).
+
+7. References
+   - ArchUnit FreezingArchRule documentation (https://www.archunit.org/userguide/html/005-freezing-arch-rules.html)
+   - Manifesto Principle 7
+   - ADR-0001 – Modular Monolith with Escape Hatch
+
+> Frozen code is the backbone of the system; changing it must be deliberate, documented, and reviewed.

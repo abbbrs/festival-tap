@@ -1,0 +1,33 @@
+Persistence Adapter Design Blueprint – Beer Tap Dispenser
+
+1. Purpose
+   Define the architectural decomposition and testing of persistence adapters (JPA repositories, entity mappings).
+
+2. Scope
+   The infrastructure.persistence package. Covers JPA entities, repository implementations, and mapping to/from domain objects.
+
+3. Core Content
+   3.1 Architectural Decomposition
+       - JPA entities: separate classes, not domain entities. Use @Version for optimistic locking.
+       - Repository adapter: implements outbound port (DispenserRepository), injects Spring Data JPA repository, maps between domain and JPA entity.
+       - No business logic; only mapping and CRUD delegation.
+   3.2 Testing
+       - @DataJpaTest with embedded database.
+       - Verify correct mapping, cascading, locking behaviour.
+       - Test integration with real database schema.
+
+4. Examples
+   (To be added)
+
+5. Enforcement
+   - ArchUnit: persistence adapters must reside in infrastructure.persistence, implement outbound port.
+   - No domain logic in JPA entities.
+
+6. Relationship to Manifesto and Other Blueprints
+   Implements Manifesto §5, §14. References hexagonal-architecture.txt, rest-api-design.txt.
+
+7. References
+   - Spring Data JPA testing
+   - Manifesto §14
+
+Status: Draft – Deferred

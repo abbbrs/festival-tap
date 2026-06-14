@@ -1,0 +1,117 @@
+Development Planning Guide – Beer Tap Dispenser (Green‑Forward + Test‑First + Open‑Closed)
+
+1. Purpose
+   Define the mandatory ordered steps for implementing every feature (user story) in the Beer Tap Dispenser project. This guide ensures that all development follows the Manifesto’s green‑forward, test‑first, and open‑closed principles, and that every artifact is tested and documented before merging.
+
+2. Scope
+   Applies to all backend features (new user stories) across all stages (MVP, payments, AI). Covers domain, ports, services, adapters (persistence, web, messaging), concurrency tests, and acceptance scripts. Frontend features will be covered in a separate planning guide (future).
+
+3. Core Content
+
+   3.1 Open‑Closed Rule
+        Existing reviewed code is closed for modification. New behaviour is added only through new classes, interfaces, or configuration beans. Never change a constructor, method signature, or configuration class that is already under test. (Manifesto §7)
+
+   3.2 Feature Isolation
+        Each feature gets its own @Configuration class inside the infrastructure.config package (or a feature‑specific sub‑package). No bean is ever added to an existing configuration class.
+
+   3.3 Wiring Rule (Late Wiring)
+        Configuration classes must never be created before the concrete implementations of all their required ports exist. Add the @Configuration only in Stage 4, after adapters are implemented.
+
+   3.4 Green‑Forward Iteration Template
+        Every feature follows the sequence below, with a git commit after each stage. Each commit must keep all existing tests green.
+
+   Stages:
+
+   Stage 0 – Acceptance Script (RED)
+   - Write the acceptance shell script in user‑stories/<feature>/test‑us‑<feature>.sh.
+   - Must fail because no production code exists.
+   - Follow acceptance‑test‑script‑design.txt: no fixed sleeps, use health endpoints or DB queries, unique resources, trap cleanup.
+   - Include a Javadoc‑style header comment describing what it verifies, the user story, and prerequisites.
+   - Verify the script is registered in run‑all‑acceptance‑tests.sh (if exists).
+
+   Stage 1 – Domain Classes (RED → GREEN)
+   - Write pure unit tests (JUnit 5 + AssertJ) for domain aggregates, value objects, and domain services.
+   - Create domain classes as records or immutable classes with static factory methods (per hexagonal‑architecture.txt §5).
+   - Initially, methods throw UnsupportedOperationException – tests red.
+   - Implement domain code until all unit tests pass (green).
+   - Ensure zero framework imports (Manifesto §5).
+   - Javadoc must include @hexagonal‑role and @business‑risk (documentation‑standards.txt).
+
+   Stage 2 – Port Interfaces (compile only)
+   - Create inbound port interfaces (use cases) in domain.port.in.<feature>.
+   - Create outbound port interfaces (repositories, publishers) in domain.port.out.<feature>.
+   - No runtime tests – only compile‑time verification.
+   - Javadoc required.
+
+   Stage 3 – Core Application Service (RED → GREEN)
+   - Write unit tests for the service implementing the inbound port, using Mockito to mock outbound ports.
+   - Create the service class with constructor injection of outbound ports.
+   - Initially methods throw UnsupportedOperationException – tests red.
+   - Implement orchestration logic (load entity, call domain, save, publish events).
+   - No framework annotations (@Service, @Transactional) on the service.
+   - Verify tests green; check Javadoc.
+
+   Stage 4 – Persistence Adapters + Wiring (RED → GREEN)
+   - Write adapter tests (pure Mockito, no Spring context) for each outbound port (e.g., repository).
+   - Mock the JPA repository and mapper; test CRUD and optimistic locking (version mismatch).
+   - Create adapter classes (e.g., JpaDispenserRepository) implementing the outbound port, mapping between domain and JPA entities.
+   - Implement the adapter to make tests pass.
+   - Now create the @Configuration class wiring the service with the adapter(s).
+   - Verify adapter unit tests green; smoke test that Spring context loads.
+
+   Stage 5 – Web / Messaging Adapters (RED → GREEN)
+   - For REST: write @WebMvcTest tests with mocked use case. Test all status codes (200, 400, 404, 412, etc.).
+   - For Kafka: write @EmbeddedKafka tests for consumers/producers.
+   - Create controller/listener classes mapping requests/messages to commands.
+   - Implement to make tests pass.
+   - Ensure DTOs are validated, error handling delegates to GlobalExceptionHandler.
+   - Verify sliced tests green.
+
+   Stage 6 – Concurrency Tests (RED → GREEN)
+   - Write concurrent integration tests (e.g., using Executors/CountDownLatch) that exercise optimistic locking scenarios (parallel tap status changes).
+   - Tests must use only port interfaces, not adapter internals.
+   - Implement any missing concurrency safeguards (e.g., version checks, unique constraints).
+   - Verify tests pass without flakiness.
+
+   Stage 7 – Acceptance Script Passes (GREEN)
+   - Run the acceptance script from Stage 0. It must now pass.
+   - Adjust script only if environmental issues remain (polling, unique identifiers).
+
+   3.5 Post‑Stage Activities
+        - Code review: execute checklist (code_reviews.md).
+        - Debriefing: create a brief debriefing document in .ai‑config/debriefing/<feature>.md, noting any blueprint gaps.
+        - Freeze update: if frozen packages were intentionally modified, update ArchUnit baselines with documented ADR.
+
+   3.6 Cross‑Cutting Dependencies
+        When a new feature needs data or behaviour from an existing service, extend the existing service’s capabilities through abstractions (e.g., an additional outbound port or event listener), not by modifying its constructor. The new feature’s config provides the new implementation; the old config keeps the default. No existing code is touched.
+
+4. Examples
+   (Not applicable – the entire guide serves as the procedural example.)
+
+5. Enforcement
+   - PRs must demonstrate green commits for each stage; no monolithic commit covering multiple stages.
+   - Code reviews check adherence to the stage sequence.
+   - CI ensures all tests pass at every commit; architecture tests (ArchUnit) verify package boundaries and dependency rules.
+   - Acceptance scripts must pass in CI for the feature to be considered done.
+
+6. Relationship to Manifesto and Other Blueprints
+   Implements Manifesto Principles 7, 9, 13, 18, 19.
+   References:
+   - acceptance‑test‑script‑design.txt
+   - hexagonal‑architecture.txt
+   - architecture‑testing.txt
+   - domain‑modeling.txt (future)
+   - code‑style.txt
+   - rest‑api‑design.txt
+   - exception‑handling.txt
+   - code‑reviews.md (future)
+   - debriefing‑process.md (future)
+
+7. References
+   - Manifesto §18 (Green‑Forward Feature Decomposition)
+   - ThoughtWorks Guide: “Test‑Driven Development”
+   - Alistair Cockburn: “Hexagonal Architecture”
+   - ArchUnit FreezingArchRule documentation
+   - Spring Boot Testing documentation
+
+> Green steps are earned, not hoped for. Follow the sequence, keep the build green, and let the architecture guardrails guide you.

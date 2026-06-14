@@ -1,0 +1,32 @@
+Blueprint Catalog – Beer Tap Dispenser
+
+List of all blueprints, their purpose, and status.
+
+File                                                  Status      Purpose
+acceptance-test-script-design.txt                     Implemented Acceptance test shell scripts rules
+ai-generated-code-rules.txt                           Implemented AI code quality prohibitions
+ai-human-pilot-interaction.txt                        Implemented AI‑human interaction modes (A, B, C, D)
+architecture-testing.txt                              Implemented ArchUnit rule definitions
+blueprint-before-code.txt                             Implemented Gate for new technology/patterns
+code-examples.txt                                     Implemented Curated list of exemplary source files
+code-review-blueprint.txt                             Implemented Automated gates and human review checklist
+design-blueprint.txt                                  Implemented Blueprint structure template
+design-core-domain.txt                                Draft       Core domain decomposition and testing
+design-core-service.txt                               Draft       Application service design and testing
+design-persistence-adapter.txt                        Draft       Persistence adapter design and testing
+design-rest-api.txt                                   Implemented REST API design rules
+design-web-adapter.txt                                Draft       Web adapter design and testing
+development-planning-guide-backend.txt                Implemented Green‑forward steps for backend
+development-planning-guide-frontend.txt               Implemented Green‑forward steps for frontend
+exception-handling.txt                                Implemented Exception hierarchy and error format
+hexagonal-architecture.txt                            Implemented Package structure and layering
+integration-concurrency-testing.txt                   Draft       Concurrent integration testing rules
+integration-testing.txt                               Implemented Integration test dependency rules
+javadoc-design.txt                                    Implemented Javadoc standards for production code
+javadoc-testing-design.txt                            Implemented Javadoc standards for test code
+microservice-extraction-rules.txt                     Implemented Conditions for extracting microservices
+open-close-freezing-testing.txt                       Implemented FreezingArchRule enforcement
+
+Status legend:
+  Implemented – Full content written and compliant with design-blueprint.txt
+  Draft       – Initial version created, deferred for refinement

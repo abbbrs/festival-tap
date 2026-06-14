@@ -1,0 +1,155 @@
+Code Review Blueprint – Beer Tap Dispenser
+
+1. Purpose
+   Define the mandatory code review process for all changes (backend, frontend,
+   common, test-support). Establish automated gates, a human review checklist,
+   and a list of prohibited errors that block merging. This blueprint implements
+   Manifesto Principles 1 (automated gate), 3 (dual control), and 18 (green‑forward).
+
+2. Scope
+   Applies to every pull request targeting main/release branches. Covers
+   production code, test code, configuration, and scripts. Does not cover
+   emergency hotfixes (post‑incident review still required).
+
+3. Core Content
+
+   3.1 Automation – Pre‑Review Gates
+       The following must run successfully before a human reviews the code.
+       If any fails, the PR is not ready for review.
+
+       Command / Check                         Purpose
+       --------------------------------------- ---------------------------------
+       ./mvnw clean compile                    Compilation, no syntax errors
+       ./mvnw test                             Unit & integration tests
+       ./mvnw test -Dtest=*ArchitectureTest*   ArchUnit layer & naming rules
+       ./mvnw checkstyle:check                 Code style (Google Java style)
+       ./mvnw dependency-check:check           No known CVEs in dependencies
+       user-stories/run-all-acceptance-tests.sh End‑to‑end acceptance (CI only)
+       grep -rE "TODO|FIXME|UnsupportedOperationException|stub|return null;" \
+            --include="*.java" --include="*.ts"   Placeholder hunter (custom)
+
+       Any failure → author must fix and re‑push.
+
+   3.2 Human Review Checklist
+       The reviewer works through the items below in order. Items marked [A]
+       are already automated; the reviewer may skip them but they must be green
+       in CI.
+
+       3.2.1 Pre‑Review Setup
+         - [ ] CI checks (3.1) are green on the PR branch.
+         - [ ] PR is small (< 400 lines net change) and does one logical thing.
+         - [ ] PR description explains why the change is needed (ref. user story).
+         - [ ] Acceptance script output (or screenshot) is attached.
+
+       3.2.2 Architecture & Layering [A – ArchUnit]
+         - [ ] Domain (`com.festival.tap.domain.*`) has no Spring/JPA imports.
+         - [ ] Application services depend only on domain and ports, never on adapters.
+         - [ ] Input ports are interfaces in `domain.port.in.*` ending with "UseCase".
+         - [ ] Output ports are interfaces in `domain.port.out.*` ending with "Port".
+         - [ ] Command objects are records in a `command` subpackage.
+         - [ ] Controllers are in `infrastructure.rest.*` and are thin.
+         - [ ] Constructor injection only – no field `@Autowired`.
+
+       3.2.3 Javadoc & Documentation [A – ArchUnit + placeholder hunter]
+         - [ ] Every production class has class‑level Javadoc with required sections
+               (see javadoc-design.txt).
+         - [ ] Public methods have `@param`, `@return`, `@throws` (where non‑trivial).
+         - [ ] No placeholder Javadoc (`/** */`, `// TODO`, etc.).
+
+       3.2.4 Correctness & Edge Cases
+         - [ ] Code solves the problem stated in the user story.
+         - [ ] Edge cases handled (e.g., dispenser not found, invalid status).
+         - [ ] Error messages are user‑friendly and never expose stack traces.
+
+       3.2.5 Error Handling
+         - [ ] Domain errors are subclasses of `FestivalException`.
+         - [ ] `GlobalExceptionHandler` maps each domain exception to HTTP status.
+         - [ ] No empty catch blocks.
+         - [ ] No `null` returned from ports / services – use `Optional`.
+         - [ ] Collections returned are never `null` – use `List.of()`.
+
+       3.2.6 Security
+         - [ ] All inputs are validated (DTO + command levels).
+         - [ ] No secrets, passwords, or PII in logs or code.
+         - [ ] Health endpoints (if any) restricted to loopback addresses.
+         - [ ] Admin endpoints have proper authorisation.
+
+       3.2.7 Testing
+         - [ ] Unit tests cover domain & application services (no Spring context).
+         - [ ] `@WebMvcTest` for each REST controller (all status codes covered).
+         - [ ] Integration tests for persistence and messaging (`@DataJpaTest`,
+               `@EmbeddedKafka`).
+         - [ ] Concurrency tests for any state‑modifying operation.
+         - [ ] Acceptance script passes and is registered in run‑all script.
+
+       3.2.8 Observability
+         - [ ] Correlation ID (`X-Request-ID`) is propagated to logs and responses.
+         - [ ] Log levels appropriate: INFO (normal), WARN (recoverable),
+               ERROR (unexpected, with stack trace).
+         - [ ] No sensitive data logged.
+
+       3.2.9 Performance
+         - [ ] No N+1 queries (JPA/Hibernate).
+         - [ ] No unbounded loops or O(n²) operations on large collections.
+         - [ ] Resources (DB connections, Kafka producers) are properly closed.
+
+   3.3 Prohibited Errors (Blocking)
+       If any of the following is found, the reviewer must reject the PR
+       immediately. The author must fix before re‑submitting.
+
+       ID | Error                               | Example (bad)
+       ---|-------------------------------------|-----------------------------------------------
+       P1 | Placeholder / stub in production    | `// TODO`, `throw new Unsupported...`,
+          | code                                | `return null;` as stub
+       P2 | Field injection                     | `@Autowired private UserService svc;`
+       P3 | Framework annotation in domain       | `@Entity`, `@Service`, `@Transactional` in
+          |                                     | `com.festival.tap.domain`
+       P4 | `null` returned from port/service    | `public Dispenser findById(...) { return null; }`
+       P5 | Empty catch block                    | `catch (Exception e) { }`
+       P6 | Hard‑coded secret                    | `String password = "admin123";`
+       P7 | Stack trace in HTTP error response   | `e.printStackTrace()` in controller
+       P8 | Direct DB access from controller      | `@Autowired Repository` in `@RestController`
+       P9 | Public constructor for domain record  | `new Dispenser(...)` – use static factory
+       P10| Mutable field in domain object        | `private List<String> tags;` with setter
+       P11| `git commit` command in generated script | `git add . && git commit ...` in Mode C script
+       P12| `Thread.sleep()` in test              | `Thread.sleep(1000);` – use Awaitility
+       P13| AI‑generated code that doesn't compile | hallucinated imports, missing imports
+       P14| `@KafkaListener` in core/application  | Listener belongs in `infrastructure.messaging`
+
+   3.4 Review Workflow
+       1. Author opens PR with automated checks (3.1) passing.
+       2. Reviewer runs through Section 3.2 checklist.
+       3. If any Prohibited Error (3.3) found → reject with comment referencing ID.
+       4. Otherwise, leave comments for non‑blocking improvements.
+       5. Author addresses all blocking items and re‑requests review.
+       6. After approval, merge.
+
+   3.5 Evolution of this Blueprint
+       - If a review uncovers a recurring mistake, propose adding it to Section 3.3.
+       - Changes to this blueprint require an ADR and follow the same review process.
+       - The checklist is living documentation – improve it as the project learns.
+
+4. Examples
+   (Not applicable; the checklist itself is the example.)
+
+5. Enforcement
+   - The automation in 3.1 is enforced by CI (Jenkins / GitHub Actions).
+   - Human reviews must explicitly check the items in 3.2; PRs without a reviewer
+     comment confirming the checklist are not merged.
+   - Prohibited errors are absolute – no exceptions except by documented
+     technical debt ticket (with a deadline).
+
+6. Relationship to Other Blueprints
+   - hexagonal-architecture.txt (3.2.2)
+   - architecture-testing.txt (3.1, 3.2.2)
+   - javadoc-design.txt (3.2.3)
+   - error-handling.txt (3.2.5)
+   - rest-api-design.txt (3.2.4, 3.2.5)
+   - ai-generated-code-rules.txt (3.3 P1, P13)
+   - ai-human-pilot-interaction.txt (3.3 P11)
+
+7. References
+   - Google Engineering Practices – Code Review
+   - OWASP Secure Code Review Checklist
+   - Clean Code (Robert C. Martin)
+   - ArchUnit User Guide

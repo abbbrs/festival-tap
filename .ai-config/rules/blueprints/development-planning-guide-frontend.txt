@@ -1,0 +1,133 @@
+Frontend Green‑Forward Development Guide – Beer Tap Dispenser
+
+1. Purpose
+   Define the mandatory ordered steps for implementing new Angular frontend features in the Beer Tap Dispenser project. Ensures a test‑first, green‑forward workflow that keeps the build green at every commit and respects the Open‑Closed Principle (never modify existing, reviewed code).
+
+2. Scope
+   Covers all new features for the Angular web application (public attendee view and admin dashboard). Applies to components, services, state management, guards, interceptors, forms, and end‑to‑end tests. Backend and acceptance scripts are covered by separate blueprints.
+
+3. Core Content
+
+   3.1 Open‑Closed for Frontend
+        - Existing components, services, and modules are closed for modification.
+        - New functionality is added via new components, new services, or new feature modules.
+        - Never modify an existing component or service to add behaviour; create a new one or extend via composition.
+
+   3.2 Wiring Deferral
+        - Core services (auth, API client, WebSocket) are provided in CoreModule (singleton).
+        - Feature modules are lazy‑loaded and never import another feature module directly.
+        - Shared components (loading spinner, error alert) live in SharedModule, imported by feature modules.
+
+   3.3 Step‑by‑Step Iteration Template
+
+   Step 0 – Acceptance Script (RED)
+   - Write a Playwright end‑to‑end test for the user story.
+   - Test must fail because no frontend code exists.
+   - Use backend API calls (via REST) to set up test data (e.g., create a dispenser, open a tap).
+   - Register the test in the Playwright test suite.
+   File: e2e/<feature‑name>.spec.ts
+   Commit: "test(frontend): add acceptance test for <feature> (red)"
+
+   Step 1 – Core Services (Unit Tests + Implementation)
+   - Write unit tests for services (AuthService, DispenserService, WebSocketService, etc.).
+   - Implement services with mocked dependencies (no HTTP calls in unit tests).
+   - Services must be pure TypeScript (only Angular’s DI allowed).
+   - Test token storage, login/logout, API calls, error handling, WebSocket connection.
+   Files: src/app/core/services/*.service.ts
+   Commit: "feat(frontend): add core services with unit tests (green)"
+
+   Step 2 – State Management & Guards (Unit Tests)
+   - Write unit tests for guards (AuthGuard, AdminGuard) – verify route activation based on stored credentials.
+   - Write unit tests for interceptors (CorrelationIdInterceptor, ErrorInterceptor).
+   - Implement guards and interceptors with mocked Router and services.
+   - Configure HTTP interceptor to add X‑Request‑ID header.
+   Files:
+     src/app/core/guards/*.guard.ts
+     src/app/core/interceptors/*.interceptor.ts
+   Commit: "feat(frontend): add guards and interceptors with unit tests (green)"
+
+   Step 3 – Feature Module Scaffolding
+   - Create a lazy‑loaded feature module with routing.
+   - Create a smart container component (page) – no business logic yet, just injected services.
+   - Create a dumb presentational component skeleton (inputs/outputs).
+   - Add route to app‑routing.module.ts.
+   - Write component tests (TestBed) for the smart component with mocked services.
+   Files: src/app/features/<feature‑name>/*.module.ts, *.page.ts, *.component.ts
+   Commit: "feat(frontend): scaffold <feature> module and routing (green)"
+
+   Step 4 – API Client Integration
+   - Generate TypeScript API client from the OpenAPI spec (openapi‑generator‑cli) if not already present.
+   - Import the generated ApiModule into the feature module.
+   - Write unit tests for API service calls (mock HttpClient) that verify correct DTO mapping.
+   - Implement data fetching in the smart component using the API client.
+   - Verify with component test (mock API client returns test data).
+   File: src/app/api/ (generated)
+   Commit: "feat(frontend): integrate generated API client for <feature> (green)"
+
+   Step 5 – Dumb Components & Templates
+   - Implement dumb components with @Input() and @Output().
+   - Write unit tests for dumb components (snapshot, input/output behaviour).
+   - Write component test for parent (smart) component to verify data binding and event handling.
+   - Add template with Angular directives (*ngIf, *ngFor, async pipe).
+   Files: src/app/features/<feature‑name>/components/*.component.ts
+   Commit: "feat(frontend): add dumb components and templates for <feature> (green)"
+
+   Step 6 – Forms & Validation
+   - Implement reactive forms with validators (e.g., flow_volume must be positive).
+   - Write component tests for form validation (invalid states, error messages).
+   - Implement submit handler calling the API client.
+   - Test loading state, success, and error handling.
+   Commit: "feat(frontend): add forms and validation for <feature> (green)"
+
+   Step 7 – Real‑time Updates (WebSocket/SSE, if required)
+   - If the feature requires live updates (e.g., real‑time dashboard for admin), write unit tests for WebSocketService or SseService.
+   - Implement the service using RxJS and standard WebSocket or EventSource API.
+   - Write component test for the live view, mocking the real‑time service.
+   - Implement smart component subscription to the observable stream.
+   Files: src/app/core/services/websocket.service.ts (or sse.service.ts)
+   Commit: "feat(frontend): add real‑time updates for <feature> (green)"
+
+   Step 8 – End‑to‑End Test Passes (GREEN)
+   - Run the Playwright test from Step 0 – it must now pass.
+   - Adjust test if needed (timing, selectors, test data).
+   - Ensure test runs in CI across Chromium, Firefox, WebKit.
+   Commit: "test(frontend): acceptance test passes for <feature> (green)"
+
+   Step 9 – Style & Polish (Optional, non‑blocking)
+   - Apply SCSS styling (BEM, variables, responsive).
+   - Add loading spinners, error alerts, confirm modals from shared components.
+   - Ensure all components use OnPush change detection.
+   - Run Lighthouse and address performance issues.
+   Files: src/app/shared/components/, src/app/features/*/*.scss
+   Commit: "style(frontend): polish UI and add shared components (green)"
+
+4. Examples
+   Example for a new “dispenser list” feature:
+   Step 0: e2e test creates a dispenser via API, then verifies the UI shows the dispenser in the list.
+   Step 1: DispenserService with getDispensers() method, unit tested.
+   Step 3: DispenserListPage (smart), DispenserCardComponent (dumb).
+   Step 5: Template with *ngFor displaying each dispenser card.
+   Step 6: Form to create a new dispenser with flow_volume validation.
+   Step 8: e2e test passes.
+
+5. Enforcement
+   - PRs must show separate commits for each step; no monolithic feature commits.
+   - Code reviews check adherence to step sequence and Open‑Closed Principle.
+   - CI runs Playwright acceptance tests; failures block merge.
+   - ESLint and Prettier enforce code style; forbidden imports enforced by dependency‑cruiser (future).
+
+6. Relationship to Manifesto and Other Blueprints
+   Implements Manifesto Principles 7, 9, 13, 18, 19.
+   References:
+   - rest‑api‑design.txt (API contract)
+   - acceptance‑test‑script‑design.txt (backend acceptance scripts pattern, similar spirit for Playwright)
+   - code‑style.txt (naming, formatting)
+   - blueprint‑before‑code.txt (new frontend libraries need a blueprint)
+
+7. References
+   - Angular Testing Guide (https://angular.io/guide/testing)
+   - Playwright documentation (https://playwright.dev)
+   - Angular Style Guide (https://angular.io/guide/styleguide)
+   - Manifesto §9, §13, §18
+
+> A frontend built without a clear sequence becomes a maintenance nightmare; green steps are the only way to guarantee quality.

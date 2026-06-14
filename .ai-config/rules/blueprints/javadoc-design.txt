@@ -1,0 +1,163 @@
+Javadoc Design Blueprint – Production Code
+
+1. Purpose
+   Define mandatory Javadoc standards for every production Java source file
+   (domain, application, ports, adapters, configuration). These rules ensure
+   that the codebase is self‑documenting, maintainable, and understandable
+   by both human developers and AI assistants. Implements Manifesto
+   Principle 15 (Documentation as Code) and incorporates guidance from
+   Effective Java (Josh Bloch).
+
+2. Scope
+   Applies to all production Java classes, interfaces, enums, and records
+   under `com.festival.tap`. Test classes are covered by a separate
+   blueprint (`javadoc-testing.txt`, future). This blueprint does not cover
+   inline comments or commit messages.
+
+3. General Javadoc Principles (Effective Java)
+   - Every public or protected class, interface, method, and field must
+     have a Javadoc comment.
+   - The comment must describe **what** the element does, not **how** it is
+     implemented.
+   - Use `@param`, `@return`, and `@throws` for every parameter, return
+     value, and checked/unchecked exception that the caller can reasonably
+     prevent. Describe the meaning of the parameter, not just its name.
+   - Use `{@code}` for code snippets, `{@link}` for references to other
+     types, and `{@literal}` for literal text.
+   - Document preconditions (what must be true before calling) and
+     postconditions (what is guaranteed after returning).
+   - Document thread safety, immutability, and invariants. For example, a
+     record must state that it is immutable.
+   - Avoid empty or placeholder comments (`// TODO`, `// FIXME`) in
+     production code. If a comment is needed, it must be meaningful.
+   - Use `@see` to reference closely related classes or interfaces.
+   - Use `@since` to indicate the version when the element was introduced
+     (optional but encouraged for public APIs).
+
+4. Project‑Specific Requirements
+   In addition to the general rules, every class and interface must include
+   the following documentation sections, formatted with HTML headings:
+
+   4.1 Class/Interface Level
+       - The first sentence must be a concise summary of the element's
+         purpose. For interfaces, describe the contract; for classes,
+         describe the responsibility.
+       - After the summary, include:
+           <h2>Hexagonal Role</h2>
+           <p>A short statement identifying the architectural role, e.g.,
+           "Domain aggregate", "Inbound port", "Outbound port",
+           "Application service", "Inbound adapter", "Outbound adapter",
+           "Configuration".</p>
+       - For ports and adapters, also include:
+           <h2>Business Risk if this Element Fails</h2>
+           <p>Consequences of failure, e.g., "P0 – Missing handlers cause
+           HTTP 500", "P1 – Inconsistent error responses".</p>
+       - For domain entities and value objects, document immutability and
+         any invariants enforced by the constructor or factory methods.
+       - For enums, document each constant's meaning.
+
+   4.2 Record Components
+       - Every record component must be documented with `@param` in the
+         record's Javadoc. Describe the meaning, constraints (e.g., "2‑50
+         characters, non‑blank"), and whether it is optional.
+
+   4.3 Constructors and Static Factory Methods
+       - Document all parameters (`@param`) and the object state after
+         construction.
+       - For static factories, explain when to use them (e.g., "before
+         persistence", "for tests") and what defaults are applied.
+
+   4.4 Methods
+       - For each method, document the contract: what it does, the meaning
+         of parameters (`@param`), the return value (`@return`), and the
+         exceptions (`@throws`). If the method is idempotent, note it.
+       - If the method performs a state transition, describe the business
+         rules applied.
+       - If the method has side effects (e.g., publishing an event), mention
+         them.
+
+   4.5 Layer‑Specific Details
+
+       Domain Layer (com.festival.tap.domain)
+           - Entities (records): must state immutability, list all record
+             component constraints, and document factory methods thoroughly.
+           - Value objects: same as entities.
+           - Domain services: document the business logic they encapsulate.
+           - Exceptions: state when they are thrown and how they map to HTTP
+             status codes (e.g., "Maps to HTTP 404 in the web adapter").
+           - Enums: describe each constant.
+
+       Port Interfaces (com.festival.tap.domain.port)
+           - Input ports (use cases): document the overall purpose, map each
+             method to a user story if applicable, and describe the method
+             contract. Use `@param` for command objects, `@return` for
+             domain objects, and `@throws` for domain exceptions.
+           - Output ports (repositories, publishers): document the
+             persistence or messaging contract. For repositories, detail
+             the optimistic locking protocol, expected transaction
+             behaviour, and any returned object guarantees.
+           - Command objects (inside `command` subpackage): document
+             validation rules, all fields, and exceptions thrown by the
+             compact constructor.
+
+       Application Layer (com.festival.tap.application)
+           - Services: document orchestration logic, dependencies on ports,
+             and transaction or security requirements. Mention any
+             cross‑cutting concerns (e.g., caching, logging).
+
+       Infrastructure Layer (com.festival.tap.infrastructure)
+           - REST controllers: document the hexagonal role ("Inbound
+             adapter"), business risks, and map each endpoint method to the
+             corresponding use case. Use `@see` to link to the port.
+           - DTOs (Request/Response): document each field, validation
+             constraints, and whether the DTO is generated or hand‑written.
+           - Persistence adapters: document the mapping strategy,
+             optimistic locking mechanism, transaction settings, and how
+             they implement the output port contract. Include a discussion
+             of why certain concurrency decisions were made (if applicable).
+           - JPA entities: document table mapping, version column,
+             lifecycle callbacks, and constraints. Include a concurrency
+             section explaining how optimistic locking works.
+           - Repositories (Spring Data interfaces): document each custom
+             query, its purpose, and the transaction configuration
+             (especially the use of `@Transactional(readOnly = true)` at
+             class level and overriding `@Transactional` on modifying
+             methods).
+           - Messaging adapters: document the message serialization,
+             dead‑letter handling, and any correlation ID propagation.
+
+       Configuration Classes
+           - `@Configuration` classes: document the beans they create,
+             their hexagonal role ("Wiring"), and any profile conditions.
+             Keep bean methods minimal; their Javadoc may simply reference
+             the class.
+
+5. Examples (based on the project's code style)
+   See the existing well‑documented classes in the project for reference:
+   - Domain entity: `DomainCat`
+   - Input port: `CatUseCase`
+   - Output port: `CatRepositoryPort`
+   - Command: `CreateCatCommand`
+   - Web adapter: `CatController`
+   - Persistence adapter: `PersistenceCatAdapter`, `PersistenceCatRepository`
+   - Configuration: `AppConfigCats`
+
+6. Enforcement
+   - ArchUnit test (future) to check that every public element has Javadoc.
+   - Code review checklist (`code_reviews.md`) must include an item:
+     "Javadoc follows `javadoc-design.txt` – all required sections present."
+   - CI pipeline may run Checkstyle or a custom tool to verify Javadoc
+     presence (to be configured later).
+
+7. Relationship to Other Blueprints
+   - `code-style.txt` – formatting of Javadoc comments (line width,
+     indentation).
+   - `hexagonal-architecture.txt` – package roles and naming.
+   - `exception-handling.txt` – error handling rules referenced in Javadoc
+     for exceptions.
+   - `blueprint-design.txt` – this blueprint itself follows the template.
+
+8. References
+   - Effective Java, 3rd Edition (Josh Bloch) – Items 41‑43
+   - Oracle Javadoc Guide
+   - Manifesto Principle 15 (Documentation as Code)

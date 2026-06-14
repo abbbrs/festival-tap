@@ -1,0 +1,131 @@
+Exception Handling Blueprint – Beer Tap Dispenser
+
+1. Purpose
+   Define the design, throwing, logging, and translation of exceptions into HTTP error responses. Ensure a consistent, secure, and standards‑aligned error handling strategy across the hexagonal architecture. Implement Manifesto Principle 8 (Explicit Error Ownership).
+
+2. Scope
+   This blueprint covers all backend adapters (REST controllers, Kafka consumers, future MQTT/gRPC). It applies to both production and development profiles. It does not cover authentication/authorisation failure responses (future security blueprint).
+
+3. Core Content
+
+   3.1 Standard Error Body (ApiError)
+        Every error response (4xx, 5xx) must use the following JSON structure, which extends RFC 7807 "Problem Details for HTTP APIs":
+
+          {
+            "type": "https://api.festival.com/errors/dispenser-not-found",
+            "title": "Dispenser Not Found",
+            "status": 404,
+            "detail": "The dispenser with ID 123 does not exist.",
+            "instance": "/dispenser/123/status",
+            "requestId": "550e8400-e29b-41d4-a716-446655440000",
+            "errorCode": "DISPENSER_NOT_FOUND",
+            "timestamp": "2026-06-04T10:15:30Z"
+          }
+
+        Fields:
+        - type (string, mandatory): A URI identifying the error category. If no specific URI is defined, use "about:blank".
+        - title (string, mandatory): A short, human‑readable summary of the problem.
+        - status (integer, mandatory): The HTTP status code.
+        - detail (string, mandatory): A human‑readable explanation specific to this occurrence.
+        - instance (string, optional): The request path.
+        - requestId (string, mandatory): The correlation ID from the incoming request or a generated UUID if absent (see logging-observability.txt).
+        - errorCode (string, optional): A machine‑readable code for programmatic handling (e.g., "DISPENSER_NOT_FOUND").
+        - timestamp (string, optional): ISO 8601 UTC timestamp when the error occurred.
+
+        All mandatory fields must be present. The response Content-Type should be "application/problem+json" when possible, but "application/json" is also acceptable.
+
+   3.2 Domain Exception Hierarchy
+        Domain exceptions are pure Java, extending a common base class:
+
+          - FestivalException (abstract, extends RuntimeException)
+              - DispenserNotFoundException
+              - InvalidStatusTransitionException
+              - InvalidFlowVolumeException
+              - PaymentException (future)
+              - UsageEventException
+
+        Domain exceptions must:
+        - Reside in domain.model or domain.service (depending on usage) and never in infrastructure.
+        - Never import or depend on Spring, JPA, or any framework annotations (no @ResponseStatus).
+        - Carry semantic meaning relevant to the business, never technical implementation details.
+
+   3.3 Global Exception Handler
+        A single @ControllerAdvice class in the infrastructure layer (e.g., infrastructure.config.GlobalExceptionHandler) maps exceptions to HTTP responses. The handler must cover:
+
+        Exception                                  | HTTP Status      | errorCode               | Notes
+        FestivalException                          | Depends on sub-class (see below)  | Derived from sub-class | Base class; no generic mapping.
+        DispenserNotFoundException                 | 404 Not Found     | DISPENSER_NOT_FOUND     | Also used for missing usage stats.
+        InvalidStatusTransitionException           | 422 Unprocessable Entity | INVALID_STATUS_TRANSITION | e.g., closing an already closed tap.
+        InvalidFlowVolumeException                 | 422 Unprocessable Entity | INVALID_FLOW_VOLUME     |
+        MethodArgumentNotValidException            | 400 Bad Request   | VALIDATION_ERROR        | Field-level details in "detail" array.
+        OptimisticLockException (custom)           | 412 Precondition Failed | OPTIMISTIC_LOCK_FAILURE | When If-Match fails.
+        All other exceptions (unexpected)          | 500 Internal Server Error | INTERNAL_ERROR          | Generic message, no stack trace in production.
+
+        The handler must:
+        - Log every exception before creating the response (level: WARN for known domain exceptions, ERROR for unexpected).
+        - Always include the correlation ID (requestId) in the error body, extracted from MDC or generated.
+        - Never expose stack traces or internal details in production (a development profile may include trace in detail).
+        - Return the standard ApiError JSON structure.
+
+   3.4 Logging
+        - All exceptions must be logged with the correlation ID (via MDC) and a meaningful message.
+        - Domain exceptions are logged at WARN level; unexpected exceptions at ERROR.
+        - Logs must not contain personally identifiable information (PII) or secrets.
+        - The logging framework and format follow the logging-observability blueprint.
+
+   3.5 Adapter Consistency
+        - Kafka consumers must use a common error handler (e.g., KafkaListenerErrorHandler) that produces a dead-letter record and also logs with the standard ApiError structure if the error needs to be exposed to external systems.
+        - Future adapters (MQTT, gRPC) must translate their native errors to the same FestivalException hierarchy where appropriate, or create new subclasses.
+
+   3.6 Security
+        - Error responses must never reveal internal architecture: no fully qualified class names, package names, database errors, or stack traces in production.
+        - In development (spring.profiles.active=dev), the detail field may include the exception message and a truncated stack trace for debugging.
+        - Authentication failures (future) will be handled by a separate security filter and return 401/403 with the same ApiError structure, but must not disclose whether the user exists.
+
+4. Examples
+   Example 404 error response:
+   {
+     "type": "about:blank",
+     "title": "Dispenser Not Found",
+     "status": 404,
+     "detail": "The dispenser with ID 123 does not exist.",
+     "instance": "/dispenser/123/status",
+     "requestId": "550e8400-e29b-41d4-a716-446655440000",
+     "errorCode": "DISPENSER_NOT_FOUND",
+     "timestamp": "2026-06-04T10:15:30Z"
+   }
+
+   Example 422 error for invalid status transition:
+   {
+     "type": "https://api.festival.com/errors/invalid-status-transition",
+     "title": "Invalid Status Transition",
+     "status": 422,
+     "detail": "Cannot close an already closed tap.",
+     "instance": "/dispenser/123/status",
+     "requestId": "...",
+     "errorCode": "INVALID_STATUS_TRANSITION",
+     "timestamp": "2026-06-04T10:16:00Z"
+   }
+
+5. Enforcement
+   - ArchUnit test (shared-architecture-testing): verify that domain exceptions do not depend on Spring, JPA, or other infrastructure packages.
+   - Integration tests for every controller must include scenarios for 4xx and 5xx errors, checking the ApiError structure.
+   - The code review checklist (code_reviews.md) must include a check: "Exceptions follow exception-handling.txt – proper type, logged, and ApiError body returned."
+
+6. Relationship to Manifesto and Other Blueprints
+   Implements Manifesto Principle 8 (Explicit Error Ownership).
+   Referenced by:
+   - rest-api-design.txt (standard error body format)
+   - logging-observability.txt (correlation ID in logs)
+   - hexagonal-architecture.txt (domain exceptions in domain, no framework)
+   - architecture-testing.txt (ArchUnit rules for domain exception purity)
+
+7. References
+   - RFC 7807 – Problem Details for HTTP APIs (https://datatracker.ietf.org/doc/html/rfc7807)
+   - Microsoft REST API Guidelines – Error Handling (https://github.com/microsoft/api-guidelines/blob/vNext/Guidelines.md#7102-error-condition-responses)
+   - Zalando RESTful API Guidelines – HTTP Error Responses (https://opensource.zalando.com/restful-api-guidelines/#http-status-codes-and-errors)
+   - API Gateway Handbook (Membrane) – Standard Error Responses (Chapter 5)
+   - Spring Framework Documentation – Exception Handling in Spring MVC (https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-exceptionhandler.html)
+   - Baeldung – Error Handling for REST with Spring (https://www.baeldung.com/exception-handling-for-rest-with-spring)
+
+> An error that travels without a consistent shape becomes a debugging nightmare; an error that leaks internals becomes a security hole. Handle them predictably, log them faithfully, and reveal nothing unnecessary.

@@ -1,0 +1,63 @@
+Architecture Testing Blueprint – Beer Tap Dispenser
+
+1. Purpose
+   Mechanically verify the hexagonal architecture package layout, dependency constraints, and naming conventions. Prevent framework imports in the domain layer. Ensure controllers, DTOs, and command objects are correctly placed and free of business logic. Make architectural drift visible at build time. Implements Manifesto Principle 4 (Architecture is Code).
+
+2. Scope
+   Applies to all backend Maven modules (current monolith and any future microservices). The shared-architecture-testing module houses all reusable ArchUnit rules. Each service module must apply these rules in a single test class.
+
+3. Core Content
+   3.1 Tools
+        - ArchUnit (archunit-junit5, archunit-junit5-engine).
+        - All ArchUnit rules are defined in the shared-architecture-testing module (com.festival.shared.testing.arch.HexagonalArchitectureRules).
+        - Each service module adds shared-architecture-testing as a test dependency and applies the rules in a single test class.
+
+   3.2 Architecture Rules (what must be tested)
+
+        Rule R1 – Domain isolation
+          Verify that classes in the domain package (com.festival.tap.domain..) do not depend on classes in infrastructure (com.festival.tap.infrastructure..) or on any framework packages (org.springframework.., jakarta.persistence.., com.fasterxml.jackson.., org.apache.kafka..).
+
+        Rule R2 – Application isolation
+          Verify that classes in the application package (com.festival.tap.application..) do not depend on classes in infrastructure (com.festival.tap.infrastructure..). Application may only depend on domain.
+
+        Rule R3 – Inbound port location
+          Verify that interfaces whose simple name ends with "UseCase" reside in a package matching domain.port.in..*.
+
+        Rule R4 – Outbound port location
+          Verify that interfaces whose simple name ends with "Repository" or "Publisher" reside in a package matching domain.port.out..*.
+
+        Rule R5 – Command object placement and immutability
+          Verify that all classes named *Command are Java records (or immutable classes with static factories) and are located in a package matching domain.port.in.*.command.
+
+        Rule R6 – Controller placement
+          Verify that all classes annotated with @RestController (or @Controller) reside in a package matching infrastructure.rest..*.
+
+        Rule R7 – DTO placement and purity
+          Verify that classes named *Request or *Response reside in infrastructure.rest..* and contain only fields, validation annotations, and no business logic methods.
+
+   3.3 Test Structure
+        Each service creates a single arch test class (e.g., BackendArchitectureTest) in its src/test directory, using @AnalyzeClasses(packages = "com.festival.tap"). This class imports the shared rules and applies each one with @ArchTest static fields. No other ArchUnit tests are allowed in the service.
+
+4. Examples
+   Example test class skeleton:
+   @AnalyzeClasses(packages = "com.festival.tap")
+   public class BackendArchitectureTest {
+       @ArchTest
+       static final ArchRule domain_free = HexagonalArchitectureRules.domainMustNotDependOnFrameworks();
+       @ArchTest
+       static final ArchRule ports_in = HexagonalArchitectureRules.portInterfacesMustBeInPortPackages();
+       // … apply all remaining rules
+   }
+
+5. Enforcement
+   - ArchUnit tests run as part of mvn test.
+   - Failure means the pull request cannot be merged.
+   - Rules can only be added or modified in shared-architecture-testing, never in individual services.
+
+6. Relationship to Manifesto and Other Blueprints
+   Implements Manifesto Principle 4 (Architecture is Code). Enforces the structural rules of hexagonal-architecture.txt. Referenced by the general testing-suite-design.txt and code-reviews.md.
+
+7. References
+   - ArchUnit User Guide (https://www.archunit.org/)
+   - FreezingArchRule documentation (ArchUnit)
+   - Manifesto Principle 4, 5, 6, 7

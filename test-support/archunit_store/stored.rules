@@ -1,0 +1,34 @@
+#
+#Tue Jun 09 23:03:25 CEST 2026
+classes\ that\ have\ simple\ name\ 'BackendConfig'\ should\ have\ exactly\ 4\ @Bean\ methods=f6be88a6-d0cb-4c91-a551-c24c79502df7
+classes\ that\ have\ simple\ name\ 'ChangeDispenserStatusUseCase'\ should\ have\ exactly\ 1\ public\ methods=e09c47fe-ee56-4427-ada3-d5d504dd1dcf
+classes\ that\ have\ simple\ name\ 'CreateDispenserService'\ should\ have\ a\ constructor\ with\ 2\ parameter(s)=49152f17-2980-4b2c-8dd0-4c9cc00e9805
+classes\ that\ have\ simple\ name\ 'CreateDispenserUseCase'\ should\ have\ exactly\ 1\ public\ methods=9043e3d2-e6ba-4d59-bcac-f7f8dfab40e2
+classes\ that\ have\ simple\ name\ 'Dispenser'\ should\ have\ a\ constructor\ with\ 3\ parameter(s)=ab092414-23e0-43c5-a89a-296d2862eea6
+classes\ that\ have\ simple\ name\ 'DispenserRepositoryPort'\ should\ have\ exactly\ 5\ public\ methods=d1c44f9e-a45d-4bd0-b704-ad410122e6ab
+classes\ that\ have\ simple\ name\ 'EventPublisherPort'\ should\ have\ exactly\ 1\ public\ methods=8920d67d-53a6-4c01-a113-007cd20677f2
+classes\ that\ have\ simple\ name\ 'FlowVolume'\ should\ have\ a\ constructor\ with\ 1\ parameter(s)=5da9bb62-4350-4a29-91d7-905477d36390
+classes\ that\ have\ simple\ name\ 'GetDispenserStatsUseCase'\ should\ have\ exactly\ 1\ public\ methods=4b864749-ac13-47db-a432-2d17fcb442ea
+classes\ that\ have\ simple\ name\ 'ListDispensersUseCase'\ should\ have\ exactly\ 1\ public\ methods=c9f28505-53ec-498a-b71a-4f546229db34
+classes\ that\ have\ simple\ name\ 'PourSession'\ should\ have\ a\ constructor\ with\ 5\ parameter(s)=3faa00e9-3fe2-44d1-9249-ab00c1f38197
+classes\ that\ have\ simple\ name\ 'PricingPort'\ should\ have\ exactly\ 1\ public\ methods=479419ab-2719-4425-91ae-9633f957c30e
+classes\ that\ have\ simple\ name\ 'SharedCommonAutoConfiguration'\ should\ have\ exactly\ 1\ @Bean\ methods=161446d6-5411-4aa1-abd5-ace9ce4b517b
+classes\ that\ have\ simple\ name\ 'SharedCommonAutoConfiguration'\ should\ have\ exactly\ 2\ @Bean\ methods=b81cfaf9-2cd7-40b9-ac06-7885e8c8f647
+classes\ that\ have\ simple\ name\ 'StatsService'\ should\ have\ a\ constructor\ with\ 2\ parameter(s)=7d63d296-d760-4403-b565-6afce4352e4a
+classes\ that\ have\ simple\ name\ 'Tap'\ should\ have\ a\ constructor\ with\ 2\ parameter(s)=4ba2fdd0-9051-4366-b39f-5eeace543599
+classes\ that\ have\ simple\ name\ 'TapCreationUseCase'\ should\ have\ exactly\ 1\ public\ methods=9b80c7df-4406-412b-892b-0534e29e3f3d
+classes\ that\ have\ simple\ name\ 'TapEvent'\ should\ have\ a\ constructor\ with\ 5\ parameter(s)=d24fa38b-1462-45ab-8bb6-e0d30a07d7a4
+classes\ that\ have\ simple\ name\ 'TapEventFetchingPort'\ should\ have\ exactly\ 2\ public\ methods=90806bca-48d2-450c-a3d7-b073c78404c3
+classes\ that\ have\ simple\ name\ 'TapEventIngressService'\ should\ have\ a\ constructor\ with\ 3\ parameter(s)=43862e92-b4cd-402c-8502-063a4d30fa2b
+classes\ that\ have\ simple\ name\ 'TapEventIngressUseCase'\ should\ have\ exactly\ 1\ public\ methods=ddc68a9d-818d-49b7-8c61-a5f145e3e5f0
+classes\ that\ have\ simple\ name\ 'TapEventPublishingPort'\ should\ have\ exactly\ 1\ public\ methods=d8430cc1-8aa1-4c9a-b5c5-939c26b890f6
+classes\ that\ have\ simple\ name\ 'TapListUseCase'\ should\ have\ exactly\ 1\ public\ methods=5a30be6a-b9db-49a3-a15e-4700cb820bab
+classes\ that\ have\ simple\ name\ 'TapRegistryPort'\ should\ have\ exactly\ 4\ public\ methods=cf00f02f-ad48-4b61-b8ac-04b0d7480a7b
+classes\ that\ have\ simple\ name\ 'TapService'\ should\ have\ a\ constructor\ with\ 1\ parameter(s)=1dce0598-7678-4bad-812b-5e387ffc4dc7
+classes\ that\ have\ simple\ name\ 'TapUsageReport'\ should\ have\ a\ constructor\ with\ 4\ parameter(s)=5a8d9180-fc60-446d-add5-aabf2d545171
+classes\ that\ have\ simple\ name\ 'TapUsageReportFetchingUseCase'\ should\ have\ exactly\ 1\ public\ methods=a71f8af2-b027-42b6-a292-7dbe6d5cdd83
+classes\ that\ have\ simple\ name\ 'TapUsageReportService'\ should\ have\ a\ constructor\ with\ 4\ parameter(s)=e1ed9f0d-0960-437c-90e1-be01c4ab9b09
+classes\ that\ have\ simple\ name\ 'TimeProviderPort'\ should\ have\ exactly\ 1\ public\ methods=8928aad7-5921-46eb-bd29-084520413633
+classes\ that\ have\ simple\ name\ 'ToggleDispenserService'\ should\ have\ a\ constructor\ with\ 3\ parameter(s)=3e9a10c7-57d9-457c-8947-c62fa4df1fc0
+classes\ that\ have\ simple\ name\ 'UsageEvent'\ should\ have\ a\ constructor\ with\ 4\ parameter(s)=ec0a6717-f8e0-4599-9b52-2af8252951f5
+classes\ that\ have\ simple\ name\ 'UsageEventRepositoryPort'\ should\ have\ exactly\ 4\ public\ methods=534da7a8-8b84-4194-83dc-83e392520ba4

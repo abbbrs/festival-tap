@@ -1,0 +1,34 @@
+Web Adapter Design Blueprint – Beer Tap Dispenser
+
+1. Purpose
+   Define the architectural decomposition and testing of REST controllers and related DTOs (web adapters).
+
+2. Scope
+   The infrastructure.rest package. Covers controllers, request/response DTOs, validation, exception handling.
+
+3. Core Content
+   3.1 Architectural Decomposition
+       - Controllers: thin, stateless, map HTTP requests to commands, call use case, return response.
+       - DTOs: immutable records, separate from domain commands.
+       - Use @Valid for input validation, map errors to 400.
+       - Depend only on inbound port interfaces (use cases) and DTO converters.
+   3.2 Testing
+       - @WebMvcTest with mocked use case port.
+       - Verify HTTP status codes, response body, ETag headers, error format.
+       - Test validation error scenarios.
+
+4. Examples
+   (To be added)
+
+5. Enforcement
+   - ArchUnit: controllers and DTOs must reside in infrastructure.rest.
+   - Integration tests for controllers.
+
+6. Relationship to Manifesto and Other Blueprints
+   Implements Manifesto §5, §8. References rest-api-design.txt, hexagonal-architecture.txt.
+
+7. References
+   - Spring MVC Testing
+   - rest-api-design.txt
+
+Status: Draft – Deferred

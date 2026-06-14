@@ -1,0 +1,49 @@
+Integration Testing Blueprint – Beer Tap Dispenser
+
+1. Purpose
+   Define the strategy for integration testing of application services, ensuring they work correctly with real or embedded outbound ports (repositories, publishers). Guide tests to prefer core port interfaces over concrete adapter types during arrangement and assertion, minimising direct coupling to infrastructure details.
+
+2. Scope
+   Covers all integration tests for backend modules. Integration tests are those that wire the application service with real or embedded infrastructure (database, Kafka) but remain focused on the core's behaviour. They do not test HTTP endpoints (see web-adapter-testing).
+
+3. Core Content
+   3.1 Definition
+       Integration tests verify the collaboration of application services with outbound ports. They use real (in‑memory or embedded) implementations of ports, not mocks.
+   3.2 Dependency Rule (Prefer Ports over Adapters)
+       Integration test classes will naturally need to import some infrastructure classes (e.g., to configure an embedded database or to instantiate a real adapter). However, the test’s arrangement and assertion logic should depend primarily on:
+       - domain.port.in.* (use cases)
+       - domain.port.out.* (repository/publisher interfaces)
+       - domain.model.* (domain objects)
+       Direct usage of infrastructure package internals (JPA entities, Kafka classes, REST DTOs) must be minimised and justified. Prefer the port interface whenever possible, so the test is less brittle when adapters evolve.
+   3.3 Structure
+       - Test class per application service or per aggregate.
+       - Use @SpringBootTest with selected slices (e.g., @DataJpaTest for persistence, @EmbeddedKafka for messaging) or a full embedded context with limited component scanning.
+       - Test data setup and verification via repository ports (e.g., inject DispenserRepository instead of JPA repository) – not via database scripts or direct JPA entity manipulation.
+       - When a port interface is insufficient (e.g., to set up a specific database state for performance), the test may use the adapter directly, but that must be commented with the reason.
+   3.4 Enforcement
+       - ArchUnit test (shared‑architecture‑testing) to verify that integration test classes in the `application` or `domain` test packages do not import from `infrastructure.*`. (The integration tests themselves reside in a separate test package, so this rule may not apply; instead, code reviews will check for direct adapter usage.)
+       - Code review checklist: "Integration tests minimise direct adapter dependencies – prefer port interfaces for arrangement/assertion. Direct adapter usage is commented."
+
+4. Examples
+   Preferred:
+     @Autowired
+     private DispenserRepository port;   // domain.port.out
+     port.save(dispenser);
+   Acceptable with justification:
+     @Autowired
+     private JpaDispenserRepository jpa; // infrastructure
+     // needed for bulk data setup not exposed by port
+
+5. Enforcement
+   - Code reviews enforce the preference; no hard build failure initially.
+   - CI fails if an integration test directly imports an infrastructure class without a comment explaining why.
+   - ArchUnit test (optional future): detect adapter imports in test sources, flag them.
+
+6. Relationship to Manifesto and Other Blueprints
+   Implements Manifesto Principles 4, 5, 13. Referenced by testing-suite-design.txt (to be created), architecture-testing.txt.
+
+7. References
+   - Spring Boot Testing documentation
+   - ArchUnit User Guide
+
+Status: Updated – Dependency rule corrected.

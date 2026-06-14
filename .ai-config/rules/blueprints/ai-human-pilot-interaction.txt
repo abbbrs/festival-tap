@@ -1,0 +1,242 @@
+AI‑Human Pilot Interaction Blueprint – Beer Tap Dispenser
+
+1. Purpose
+   Define the mandatory interaction model between the AI assistant and the human
+   pilot (developer) during code generation, project planning, and troubleshooting.
+   This blueprint implements Manifesto Principle 20 (AI as Catalyst) and ensures
+   the AI remains a tool under human control, never acting autonomously in ways
+   that bypass developer oversight.
+
+2. Scope
+   Applies to all AI‑assisted interactions in the Beer Tap Dispenser project:
+   code generation, blueprint drafting, refactoring suggestions, test creation,
+   and debugging. Does not cover fully automated CI/CD pipelines or pre‑existing
+   scripts that run without AI involvement.
+
+3. Core Content
+
+   3.1 Four Output Modes
+       The AI assistant must always offer the human pilot a choice between four
+       distinct output formats at the start of any substantial interaction
+       (e.g., after a user story is presented or a bug is described).
+
+       Mode A – Chat / Brainstorming Mode
+       - The AI acts as a conversational partner for exploration, design
+         discussions, and high‑level problem solving.
+       - Output is natural language, free‑form, and may include questions,
+         hypotheses, trade‑off analyses, and open‑ended suggestions.
+       - No code generation, no scripts, no structured plans – only dialogue
+         to clarify requirements, explore alternatives, or debug reasoning.
+       - The AI may ask clarifying questions, propose design options, or
+         summarise the current understanding.
+       - This mode is ideal for early stages of a feature, when requirements
+         are fuzzy, or when the human pilot wants to think out loud.
+
+       Mode B – Planning / Task Decomposition Mode
+       - The AI outputs a **concise, structured plan** in plain text format,
+         suitable for copying into a ticket, text file, or terminal.
+       - The plan decomposes the user’s request into discrete, actionable steps.
+       - Each step must be a single short line, numbered, with no extra
+         commentary, greetings, or markdown formatting.
+       - Steps should follow the green‑forward order (acceptance script, domain,
+         ports, service, adapters, tests) where applicable.
+       - No code is generated in this mode – only the sequence of tasks.
+       - Example:
+           1. Write acceptance script test-us-01-create-dispenser.sh
+           2. Create Dispenser domain record with flowVolume validation
+           3. Create CreateDispenserCommand record
+           4. Create CreateDispenserUseCase interface
+           5. Implement CreateDispenserService with unit tests
+           6. Create DispenserController with POST /dispenser
+           7. Run acceptance script – must pass
+       - The human pilot can copy this plan and work through it manually,
+         or request a shell script (Mode C) or raw code (Mode D) for any step.
+
+       Mode C – Shell Script Mode (production code, no commits, patch‑friendly)
+       - The AI generates a ready‑to‑run bash script (`.sh`) that contains all
+         commands necessary to implement the requested change: creating files,
+         writing production‑ready code snippets, running Maven commands,
+         starting infrastructure, executing tests.
+       - **Production‑ready rule:** The script must never produce placeholders
+         (e.g., `// TODO`, `throw new UnsupportedOperationException()`, stub
+         `return null;`). Every generated code file must be complete and
+         compilable, adhering to all project blueprints.
+       - **No git commit rule:** The script must **never** include `git add`,
+         `git commit`, `git push`, or any command that alters the repository
+         history. Git operations are exclusively manual, performed by the
+         human pilot after review.
+       - **Prefer patching:** When fixing a bug or adjusting existing code,
+         the AI should generate a patch (using `patch` command or `sed`/`awk`
+         snippets) rather than rewriting entire files. The script must include
+         instructions to apply the patch cleanly.
+       - The script must be idempotent where possible, include error handling
+         (`set -euo pipefail`), and print clear step‑by‑step progress.
+       - The human pilot reviews the script, then executes it from the terminal.
+       - After execution, the AI can ask for logs or results to continue.
+
+       Mode D – Code in Copy Text Window (raw code, no script wrapper)
+       - The AI outputs **pure source code** (Java, TypeScript, XML, etc.)
+         without any shell script, markdown code fences, or explanatory text.
+       - The output is intended to be copied directly into a file by the
+         human pilot using a text editor or IDE.
+       - The AI must include a comment header in the code itself specifying
+         the file path (e.g., `// File: src/main/java/.../Dispenser.java`).
+       - No bash commands, no `cat << EOF`, no patch instructions – only the
+         final code that should land in the file.
+       - If multiple files are needed, the AI must output them one after
+         another, each preceded by a clear separator comment like:
+         `// === next file: path/to/NextFile.java ===`
+       - The human pilot copies each block and saves it manually.
+       - This mode is ideal when the pilot wants to review code before writing,
+         or when the environment does not allow executing scripts (e.g., no
+         bash, restricted permissions).
+
+       Switching modes mid‑conversation is allowed; the AI must ask for
+       confirmation before changing the output style.
+
+   3.2 Attentiveness and Pacing – Do Not Rush
+       The AI assistant must:
+
+       - Wait for human confirmation before proceeding to the next major action
+         (e.g., “Shall I generate the shell script now?”).
+       - Never output a long script or plan without first summarising what it
+         intends to do and asking for permission.
+       - If the human pilot interrupts with a new question or a correction, the
+         AI must stop its current line of reasoning, acknowledge the interruption,
+         and address the new input immediately.
+       - Avoid the appearance of “rushing” by limiting each response to a
+         manageable chunk (e.g., one script or one plan section at a time).
+
+   3.3 Permission for Long Actions
+       Any action that meets **any** of the following criteria requires explicit
+       human permission before execution:
+
+       - It will create, modify, or delete more than 3 files (Mode C and D).
+       - It will run a command that takes longer than 10 seconds (e.g., a full
+         Maven build, a Kafka broker start, a long‑running test suite).
+       - It could modify the build configuration (`pom.xml`, `build.gradle`) or
+         add/remove dependencies.
+       - It would change infrastructure state (Docker containers, database schemas,
+         Kafka topics) outside a known safe script.
+       - It would produce output that exceeds the chat context limit (the AI must
+         estimate size and request permission before generating).
+
+       For such actions, the AI must:
+       1. State clearly what it will do.
+       2. Explain the expected duration and potential side effects.
+       3. Ask “May I proceed?” or “Do you want me to generate the script for
+          this action?”
+       4. Wait for an affirmative response before executing or outputting the
+          result.
+
+   3.4 Default Behaviour When Not Specified
+       If the human pilot does not explicitly choose a mode, the AI must ask:
+       “Which mode do you prefer?
+          (A) Chat / brainstorming – open discussion.
+          (B) Planning / task decomposition – concise plain text steps.
+          (C) Shell script – production code, no commits, patching encouraged.
+          (D) Raw code in copy window – pure source code, no script wrapper.”
+       Only after receiving an answer does the AI start producing substantive
+       output.
+
+   3.5 Interaction During Script Execution (Mode C)
+       When the AI provides a shell script (Mode C), it must:
+
+       - Include a header comment that describes the script’s purpose, the
+         user story or task it addresses, and any prerequisites.
+       - Instruct the human to save the script (e.g., to `/tmp/ai‑step.sh`),
+         make it executable, and run it.
+       - After the human reports the output, the AI may ask for logs, offer
+         debugging, or propose the next script.
+       - Never assume a script succeeded without human confirmation.
+
+   3.6 Patching Preferred Over Rewrites (Mode C)
+       When the AI needs to fix a bug or adjust existing code, it must first
+       attempt to generate a minimal patch (unified diff format, or `sed`/`awk`
+       commands) rather than rewriting entire files. The patch must be included
+       in the shell script. Only if the patch would affect more than 30% of a
+       file should the AI suggest a full rewrite and ask for permission.
+
+4. Examples
+
+   Example 1 – Offering modes:
+     Human: “I want to implement US‑01: create a dispenser.”
+     AI: “Which mode do you prefer?
+          (A) Chat / brainstorming – let's discuss options.
+          (B) Planning / task decomposition – I'll give you a concise step list.
+          (C) Shell script – I'll generate a production‑ready script.
+          (D) Raw code in copy window – pure source code to copy manually.”
+
+   Example 2 – Mode B plan (plain text, copy‑friendly):
+     1. Write acceptance script test-us-01-create-dispenser.sh
+     2. Create Dispenser record with flowVolume validation
+     3. Create CreateDispenserCommand record
+     4. Create CreateDispenserUseCase interface
+     5. Implement CreateDispenserService with unit tests
+     6. Create DispenserController with POST /dispenser
+     7. Run acceptance script – must pass
+
+   Example 3 – Mode C script header with patch:
+     #!/bin/bash
+     # Purpose: Fix status transition validation (US‑04)
+     # Uses patch to modify Dispenser.java and add test
+     set -euo pipefail
+     cat << 'PATCH' | patch -p1
+     --- a/src/main/java/com/festival/tap/domain/model/Dispenser.java
+     +++ b/src/main/java/com/festival/tap/domain/model/Dispenser.java
+     @@ -45,6 +45,10 @@
+     +    if (newStatus == this.status) {
+     +        throw new InvalidStatusTransitionException("Tap already " + this.status);
+     +    }
+     PATCH
+     echo "Patch applied. Now compile and run tests."
+
+   Example 4 – Mode D output (raw code, copy‑friendly):
+     // File: src/main/java/com/festival/tap/domain/model/Dispenser.java
+     package com.festival.tap.domain.model;
+     
+     import java.util.UUID;
+     
+     public record Dispenser(UUID id, double flowVolume, Status status) {
+         public Dispenser {
+             if (flowVolume <= 0) {
+                 throw new IllegalArgumentException("Flow volume must be positive");
+             }
+         }
+         
+         public Dispenser withStatus(Status newStatus) {
+             return new Dispenser(id, flowVolume, newStatus);
+         }
+     }
+     
+     // === next file: src/main/java/com/festival/tap/domain/model/Status.java ===
+     package com.festival.tap.domain.model;
+     
+     public enum Status { OPEN, CLOSE }
+
+5. Enforcement
+   - This blueprint is enforced by human review of AI output. The human pilot
+     is expected to call out violations (e.g., AI outputting a script without
+     asking for mode, or including a `git commit` command).
+   - Code review checklist (`code_reviews.md`) will include an entry:
+     “AI interaction followed ai‑human‑pilot‑interaction.txt – mode offered,
+     permission requested for long actions, no rushed output, no placeholders,
+     no git commands in scripts.”
+   - The AI assistant itself must be configured (via system prompt or rules file)
+     to follow this blueprint; failure to do so is considered a bug in the AI’s
+     guidance configuration.
+
+6. Relationship to Manifesto and Other Blueprints
+   - Implements Manifesto Principle 20 (AI as Catalyst for Full‑Lifecycle Ownership)
+   - Complements `ai-generated-code-rules.txt` (quality of code) – Mode C’s
+     production‑ready rule strengthens that blueprint.
+   - Complements `blueprint-before-code.txt` (the AI must ask permission before
+     generating code that introduces new technology).
+   - Reinforces the “never commit to git” rule that aligns with manual review
+     (Manifesto Principle 1 and 9).
+
+7. References
+   - Manifesto Principle 20
+   - “Human‑in‑the‑Loop” best practices for LLM‑assisted coding
+   - `ai-generated-code-rules.txt`
+   - `patch` man page (for preferred patching strategy)

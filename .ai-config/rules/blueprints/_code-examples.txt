@@ -1,0 +1,130 @@
+Code Examples Blueprint – Beer Tap Dispenser
+
+1. Purpose
+   Maintain a curated list of source files that exemplify the project's best
+   practices in architecture, documentation, error handling, and logging.
+   These files serve as authoritative references for developers and AI assistants
+   when creating new code or reviewing existing code.
+
+2. Scope
+   Covers all modules (common, backend, test-support, frontend once available).
+   Only production code and high‑quality test code are eligible. Files are added
+   when they demonstrate compliance with multiple blueprints and show clear
+   Javadoc, hexagonal layering, immutability, and error handling.
+
+3. Core Content
+
+   3.1 Criteria for Inclusion
+       - Follows the hexagonal architecture blueprint (correct package, no
+         framework leaks in domain).
+       - Contains complete Javadoc (class, method, record components) as per
+         javadoc-design.txt.
+       - Implements explicit error handling (no null returns, no swallowed
+         exceptions).
+       - Uses immutable structures (records, final fields) and static factories.
+       - Passes all architecture tests.
+       - Is reviewed and approved as a reference by the team.
+
+   3.2 List of Example Files (alphabetical by module)
+
+   Module: common
+   -------------------------------------------------------------------------
+   - src/main/java/com/festival/common/exception/ApiError.java
+     * Record with full Javadoc, RFC 7807 compliance, example responses.
+     * Immutable, serialisable, optional errorCode.
+     * Referenced by exception-handling.txt and rest-api-design.txt.
+
+   - src/main/java/com/festival/common/exception/FestivalException.java
+     * Abstract base for all domain exceptions.
+     * No framework dependencies, extends RuntimeException.
+     * Demonstrates correct exception hierarchy.
+
+   - src/main/java/com/festival/common/exception/GlobalExceptionHandler.java
+     * @RestControllerAdvice with mapping for FestivalException and Exception.
+     * Logs with correlation ID, builds ApiError, never leaks stack traces.
+     * Example of infrastructure adapter (cross‑cutting concern).
+
+   - src/main/java/com/festival/common/logging/CorrelationIdFilter.java
+     * OncePerRequestFilter that injects X-Request-ID into MDC.
+     * Clean filter chain, safe finally block, no business logic.
+     * Exemplary use of SLF4J MDC.
+
+   - src/main/java/com/festival/common/logging/CorrelationIdUtils.java
+     * Static helper with private constructor.
+     * Methods to get/set/generate correlation ID.
+     * Example of utility class design in a hexagonal context.
+
+   - src/main/java/com/festival/common/config/SharedCommonAutoConfiguration.java
+     * @AutoConfiguration class that conditionally registers beans.
+     * Demonstrates auto‑configuration pattern for shared modules.
+
+   Module: backend (future, to be added as code matures)
+   -------------------------------------------------------------------------
+   (Placeholder – will include domain records, use case interfaces,
+    application services, REST controllers, and persistence adapters once
+    they meet the criteria.)
+
+   Module: test-support
+   -------------------------------------------------------------------------
+   - src/test/java/com/festival/testsupport/architecture/HexagonalArchitectureRules.java
+     * ArchUnit rules for package dependencies.
+     * Shows how to enforce architecture mechanically.
+
+   - src/test/java/com/festival/testsupport/openclosed/OpenClosedTest.java
+     * FreezingArchRule test to enforce Open‑Closed Principle.
+     * Demonstrates baseline management and intentional API evolution.
+
+   Module: common (test sources – exemplary test documentation)
+   -------------------------------------------------------------------------
+   - src/test/java/com/festival/common/logging/CorrelationIdFilterTest.java
+     * Unit test for CorrelationIdFilter with full Javadoc.
+     * Shows proper use of Mockito, MDC capturing, and test scenario breakdown.
+     * Includes test method summary and business risk analysis.
+
+   - src/test/java/com/festival/common/logging/CorrelationIdUtilsTest.java
+     * Unit test for CorrelationIdUtils with complete Javadoc.
+     * Verifies null handling, storage, retrieval, and UUID generation.
+     * Exemplary utility class testing.
+
+   - src/test/java/com/festival/common/exception/GlobalExceptionHandlerTest.java
+     * Unit test for GlobalExceptionHandler with comprehensive Javadoc.
+     * Uses static mock for CorrelationIdUtils, verifies status codes and ApiError.
+     * Shows isolation of exception handler without Spring context.
+
+   Module: frontend (future)
+   -------------------------------------------------------------------------
+   (Placeholder – will include Angular services, dumb components, etc.)
+
+   3.3 How to Use This List
+       - When implementing a new feature, look up the relevant example file
+         before writing code.
+       - For AI assistants: when asked to generate code similar to an existing
+         pattern, refer to the corresponding example in this list.
+       - During code review, compare the new code against the listed examples
+         for structure, naming, and error handling.
+
+   3.4 Adding New Examples
+       - Propose a file by creating an ADR or blueprint update.
+       - The file must be merged to the main branch and reviewed.
+       - Update this blueprint by adding the file path and a brief justification.
+
+4. Examples
+   The list in section 3.2 is the example itself. No additional examples needed.
+
+5. Enforcement
+   - This blueprint is advisory, not mechanically enforced.
+   - Code reviewers should suggest referencing examples from this list when they
+     see deviations.
+   - The AI assistant must use this list when answering “give me an example of X”
+     queries.
+
+6. Relationship to Manifesto and Other Blueprints
+   - Implements Manifesto Principle 15 (Documentation as Code) and Principle 21
+     (Uniformity over Variety).
+   - References javadoc-design.txt, hexagonal-architecture.txt,
+     exception-handling.txt, and rest-api-design.txt.
+
+7. References
+   - Effective Java, 3rd Edition (Josh Bloch) – Items on documentation and
+     exception handling.
+   - Google Java Style Guide (for code formatting).

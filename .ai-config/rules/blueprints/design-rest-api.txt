@@ -1,0 +1,181 @@
+REST API Design – Blueprint for Beer Tap Dispenser
+
+1. Purpose
+   Define the design, implementation, and documentation rules for every REST endpoint in the Beer Tap Dispenser project. Ensure a consistent, predictable, standards‑based API that aligns with the hexagonal architecture and the project's phased delivery.
+
+2. Scope
+   Applies to all REST endpoints across all stages (MVP, payment, AI). Covers HTTP methods, status codes, URI design, versioning, DTOs, optimistic concurrency, and error format. Does not cover Kafka messaging, frontend routing, or deployment.
+
+3. Core Content
+
+   3.1 Principles
+        - Contract‑first: the OpenAPI specification (swagger.yaml) is the source of truth. Implementation follows the contract.
+        - Standards‑based: HTTP methods, status codes, URIs, and concurrency control follow IETF standards unless the project's explicit decision (ADR, tech spec) overrides them.
+        - Defensive and predictable: endpoints are idempotent where required, errors carry a correlation ID, and state mutations use optimistic concurrency via standard HTTP headers.
+        - Version‑aware: breaking changes are versioned explicitly; the MVP starts without a version prefix.
+
+   3.2 HTTP Methods – Semantics and Idempotency
+        GET    – Idempotent: Yes, Safe: Yes – Retrieve resource(s) or aggregate stats. Never changes state.
+        POST   – Idempotent: No,  Safe: No  – Create a new resource. Multiple identical requests create multiple resources.
+        PUT    – Idempotent: Yes, Safe: No  – Fully replace an existing resource (idempotent). In the MVP it is also used for a specific status‑change action (see URI design).
+        PATCH  – Idempotent: Depends, Safe: No  – Partial update. Recommended for status changes in pure REST, but the current tech spec uses PUT for that purpose.
+        DELETE – Idempotent: Yes, Safe: No  – Remove a resource (future use).
+
+        Rules:
+        - GET must never mutate domain state.
+        - PUT endpoints must be idempotent: sending the same complete representation twice must produce the same result.
+        - The tech spec's PUT /dispenser/{id}/status is treated as an action endpoint. Its behaviour is idempotent (setting status to "open" when already open is a no‑op).
+        - POST is always used for creation; it returns a Location header with the URI of the newly created resource.
+        - DELETE will be implemented later; it must be idempotent (deleting a non‑existent resource returns 204 No Content or 404).
+
+   3.3 HTTP Status Codes
+        Every endpoint must return the most specific HTTP status code appropriate for the outcome.
+
+        GET /dispenser:
+          Success: 200 OK
+          Client error: 401 Unauthorized (if admin required)
+          Server error: 500 Internal Server Error
+
+        GET /dispenser/{id}:
+          Success: 200 OK
+          Client error: 404 Not Found
+          Server error: 500
+
+        POST /dispenser:
+          Success: 201 Created (with Location header)
+          Client error: 400 Bad Request (validation), 422 Unprocessable Entity (invalid flow_volume)
+          Server error: 500
+
+        PUT /dispenser/{id}/status:
+          Success: 200 OK (returns updated resource)
+          Client error: 400 Bad Request, 404 Not Found, 412 Precondition Failed (optimistic concurrency failure)
+          Server error: 500
+
+        GET /dispenser/{id}/stats:
+          Success: 200 OK
+          Client error: 404 Not Found
+          Server error: 500
+
+        DELETE /dispenser/{id} (future):
+          Success: 204 No Content
+          Client error: 404 Not Found
+          Server error: 500
+
+        Additional rules:
+        - All error responses (4xx/5xx) must use the standard error body defined in error-handling.txt: { "requestId", "message", "status", "path", "timestamp" }. An optional "error_code" field may be added for programmatic classification.
+        - 412 Precondition Failed is returned when the If-Match header does not match the current resource version (optimistic concurrency).
+        - 422 Unprocessable Entity is preferred over 400 for semantically invalid data (e.g., negative flow_volume) when the JSON syntax is correct.
+        - Future public endpoints may include X-RateLimit-* headers to indicate rate limits; not required in MVP.
+
+   3.4 URI Design
+        Style:
+        - Lowercase, hyphen‑separated path segments (dispenser-lifecycle, not dispenserLifecycle).
+        - No trailing slashes.
+        - No file extensions in URIs.
+        - Plural nouns for collection resources is the recommended convention (/dispensers), but the existing tech spec uses /dispenser (singular). We comply with the spec for the MVP and note the future alignment.
+
+        Resource structure:
+        - Collection: GET /dispenser, POST /dispenser
+        - Single resource: GET /dispenser/{id}, PUT /dispenser/{id}/status, DELETE /dispenser/{id}
+        - Sub‑resource (statistics): GET /dispenser/{id}/stats
+        - Action endpoints (status change): allowed for convenience when the operation is not a pure resource update, but must be clearly documented.
+
+        HATEOAS:
+        - Not required for the MVP. Future stages may add hypermedia links (_links) when API discoverability becomes necessary.
+
+   3.5 API Versioning
+        MVP (Stage 1):
+        - No version prefix. The API base is http://localhost:8080. Breaking changes are not expected in the initial scope.
+
+        Future stages (Stage 2+):
+        - When a breaking change is required (e.g., changing DTO structure, removing fields, altering semantics), we will adopt URL path versioning:
+            http://api.festival.com/v1/dispenser
+            http://api.festival.com/v2/dispenser
+        - A new major version is created only for incompatible changes.
+        - Old versions must be supported for at least one festival season after deprecation.
+        - Header‑based versioning (Accept) is rejected for this project because it is less transparent in logs, Swagger, and simple HTTP clients.
+
+   3.6 DTO Design and Validation
+        - DTOs are immutable (Java records, or plain classes with private constructors + static factories).
+        - All incoming request bodies must be validated with @Valid (Jakarta Bean Validation) before reaching a domain port.
+        - Validation errors are mapped to 400 Bad Request with a descriptive message (no stack traces).
+        - Field naming: camelCase in JSON, consistent with the OpenAPI spec.
+        - Nullable fields: avoided unless explicitly required by the spec. Use Optional<T> in the adapter layer, not in DTOs.
+
+        Example DTO for POST /dispenser:
+        {
+          "flow_volume": 0.064
+        }
+        Validation: flow_volume must be positive, non‑null, and within a reasonable range (e.g., 0.01–1.0 L/s).
+
+        Example DTO for PUT /dispenser/{id}/status:
+        {
+          "status": "open"
+        }
+        Note: No version field in the body; the version is conveyed via HTTP headers (see 3.7).
+
+   3.7 Optimistic Concurrency via HTTP Headers
+        Per Manifesto Principle 14, all mutable resources use optimistic concurrency. Instead of a custom version field in the body, we follow the standard HTTP mechanism:
+
+        - Every successful GET on a mutable resource returns an ETag header whose value is the opaque version identifier (e.g., a hash or version number).
+        - When a client wants to modify the resource (PUT or PATCH), it must send the current ETag value in the If-Match header.
+        - The server compares the If-Match value with the current resource version:
+            Match: update proceeds, a new ETag is returned.
+            Mismatch: the server responds with 412 Precondition Failed and a body containing the latest resource state.
+        - The ETag is always present in the response headers of mutable resources; clients must store and resubmit it.
+        - This rule applies immediately to PUT /dispenser/{id}/status. Even though the tech spec doesn't show it, our implementation adds ETag/If-Match support (with a documented ADR for deviation).
+
+   3.8 Idempotency for Payment Operations (Future)
+        In Stage 2, payment‑related POST endpoints (e.g., payment initiation) must accept an optional Idempotency-Key header. The server caches the response for that key for at least 24 hours to prevent duplicate charges on retry. This is critical for financial safety and aligns with the API Gateway Handbook and Stripe's API design.
+
+        Rules:
+        - The Idempotency-Key is a client‑generated UUID.
+        - The server stores (key, status code, response body) for successful and conflict responses.
+        - A repeated request with the same key returns the cached response; a different body with the same key returns 422 Unprocessable Entity.
+
+   3.9 Error Response Format
+        Every error response (4xx, 5xx) uses a single, standard JSON structure, defined in error-handling.txt:
+        {
+          "requestId": "uuid-string",
+          "message": "Human-readable error description",
+          "status": 412,
+          "path": "/dispenser/123/status",
+          "timestamp": "2026-06-04T10:15:30Z"
+        }
+        Optionally, an "error_code" field may be added for machine-readable classification (e.g., "OPTIMISTIC_LOCK_FAILURE").
+
+        All fields except error_code are mandatory. The requestId must match the correlation ID from the incoming request (or a generated one) to enable tracing.
+
+4. Examples
+   Provided inline in sections 3.6 (DTOs), 3.7 (ETag flow), 3.8 (Idempotency-Key), and 3.9 (error response). Example flow for optimistic concurrency:
+   1. GET /dispenser/123 -> 200 OK, ETag: "v42"
+   2. PUT /dispenser/123/status with If-Match: "v42" and body {"status":"open"} -> 200 OK, ETag: "v43"
+   3. Concurrent PUT with stale ETag "v42" -> 412 Precondition Failed, body contains latest state.
+
+5. Enforcement
+   - The OpenAPI contract (api-contract/swagger/swagger.yaml) is the source of truth; it must be updated before implementation begins (contract‑first).
+   - DTO generation from the contract (if tooling is used) must be automated; manual DTO creation must pass a schema compliance check.
+   - ArchUnit tests (in shared-architecture-testing) will verify that controllers reside in the correct package, return ResponseEntity or valid wrappers, and that DTOs have no business logic.
+   - Integration tests (@WebMvcTest) must cover every status code path, including validation errors and optimistic lock conflicts.
+   - The code review checklist (code_reviews.md) includes a check: "API endpoint complies with rest-api-design.txt – correct HTTP method, status codes, version, error format."
+
+6. Relationship to Manifesto and Other Blueprints
+   - error-handling.txt – defines the global exception handler and standard error body referenced here.
+   - logging-observability.txt – correlation ID (requestId) format and propagation.
+   - domain-modeling.txt – DTOs are not domain objects; they are adapter‑layer artefacts.
+   - hexagonal-architecture.txt – controllers are inbound adapters; DTOs live in the infrastructure layer.
+   - code-style.txt – naming conventions for classes and fields.
+   - architecture-testing.txt – how ArchUnit rules are applied to controllers and DTOs.
+   Implements Manifesto Principles: §1, §4, §5, §8, §14, §15.
+
+7. References
+   - RFC 7231 – HTTP/1.1 Semantics and Content (https://datatracker.ietf.org/doc/html/rfc7231)
+   - Microsoft REST API Guidelines (https://github.com/microsoft/api-guidelines)
+   - Google API Design Guide (https://cloud.google.com/apis/design)
+   - Zalando RESTful API Guidelines (https://opensource.zalando.com/restful-api-guidelines/)
+   - API Gateway Handbook v2.0.0 (Membrane) (https://www.membrane-api.io/ebook/API-Gateway-Handbook-v2.0.0.pdf)
+   - Stripe API Idempotency (https://stripe.com/docs/idempotency)
+   - OpenAPI Specification (https://swagger.io/specification/)
+   - Manifesto Principles 1, 4, 5, 8, 14, 15
+
+> An API that follows clear rules is easy to test, cheap to change, and predictable for its consumers.

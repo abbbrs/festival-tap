@@ -1,0 +1,35 @@
+Core Domain Design Blueprint – Beer Tap Dispenser
+
+1. Purpose
+   Define the architectural decomposition and testing standards for the domain layer: entities, value objects, domain services, and domain exceptions.
+
+2. Scope
+   The domain layer (com.festival.tap.domain) only. Excludes application services and adapters.
+
+3. Core Content
+   3.1 Architectural Decomposition
+       - Aggregate per business capability (dispenser, usage).
+       - Entities: immutable records, no public setters, static factory methods.
+       - Value objects: records with validation in factory.
+       - Domain services: stateless, pure logic.
+       - Domain exceptions: extend FestivalException, no framework annotations.
+   3.2 Testing
+       - Pure unit tests, no Spring context.
+       - Test all business rules, state transitions, and validation.
+       - Stub or mock outbound ports if a domain service depends on them (rare).
+
+4. Examples
+   (To be added)
+
+5. Enforcement
+   - ArchUnit: domain classes must not import infrastructure or application packages.
+   - Test coverage for domain logic (to be defined later).
+
+6. Relationship to Manifesto and Other Blueprints
+   Implements Manifesto Principles 5, 6, 8. Referenced by hexagonal-architecture.txt, domain-modeling.txt (future).
+
+7. References
+   - Domain-Driven Design (Eric Evans)
+   - Manifesto §5, §6, §8
+
+Status: Draft – Deferred

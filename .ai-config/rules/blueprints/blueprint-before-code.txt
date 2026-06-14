@@ -1,0 +1,89 @@
+Blueprint‑Before‑Code – New Technology & Pattern Governance
+
+1. Purpose
+   Ensure that every new technology, library, architectural pattern, or cross‑cutting concern is intentionally designed, documented, and reviewed before any production code is written. This blueprint implements Manifesto Principles 1, 2, 19, and 21 by synthesising industry best practices (Design Docs, ADRs, Specification by Example, Living Documentation) into a mechanically enforceable rule.
+
+2. Scope
+   This blueprint applies to all new technology introductions (libraries, frameworks, patterns, cross‑cutting concerns). It does not apply to normal development of domain entities, use cases, or adapters that follow existing blueprints. Research spikes are excluded as long as they never merge to the main branch.
+
+3. Core Content
+
+   3.1 Background
+        The principle “document before code” is a well‑established industry practice:
+        - Design Docs / RFCs (Google, Uber) require formal design documents before significant implementation.
+        - Architecture Decision Records (ADRs) (Michael Nygard) record decisions before or as they are implemented.
+        - Specification by Example / BDD (Gojko Adzic) defines expected behaviour before code.
+        - Living Documentation (Cyrille Martraire) treats documentation as a first‑class, evolving artefact.
+
+        This blueprint synthesises those practices into a single, concrete, and mechanically enforceable rule for the Beer Tap Dispenser project.
+
+   3.2 Principle
+        No new technology, framework, architectural pattern, or cross‑cutting concern may be introduced into the codebase before a corresponding blueprint exists that defines its usage rules.
+
+        The Manifesto hierarchy is absolute: Manifesto → Blueprints → Code. Adding code that implements a capability not covered by a blueprint is a violation of the project’s governance.
+
+   3.3 When This Blueprint Applies
+        This rule is triggered whenever any of the following are proposed:
+        - A new library or dependency (e.g., caching library, serialization format).
+        - A new technology stack component (e.g., database, messaging broker).
+        - A new architectural pattern (e.g., CQRS, event sourcing, sidecar).
+        - A new cross‑cutting concern (e.g., logging framework, security mechanism).
+        - A new code generation tool or approach.
+        - Any change affecting how the system is built, tested, deployed, or observed.
+
+        It does not apply to adding a new domain entity, use case, or adapter that follows an existing blueprint – those are normal development activities covered by other blueprints.
+
+   3.4 Responsibilities
+
+        Developer (Human) Responsibility
+          - Before writing any code that introduces a new technology/pattern, a blueprint must be drafted, reviewed, and placed in .ai-config/rules/blueprints/.
+          - The blueprint must:
+              * Define the allowed usage (what, where, how).
+              * Define forbidden usage (what must never be done with it).
+              * Reference the Manifesto principles it implements.
+              * Include enforcement rules (ArchUnit checks, lint rules, code review checklist items) if applicable.
+
+        AI Assistant Responsibility
+          - The AI assistant must proactively detect when a new technology or pattern is being proposed in conversation or in code generation.
+          - The AI assistant must suggest creating a corresponding blueprint before generating production code.
+          - Example trigger phrases:
+              "We could use Redis for caching…"
+              "Let’s add a sidecar for the LLM…"
+              "We need a new error handling pattern…"
+          - The AI assistant should respond: "This introduces a new technology/pattern. Per the blueprint-before-code rule, we need a blueprint for it before implementing. Let’s draft one."
+
+   3.5 Process
+        1. Identify the new technology/pattern.
+        2. Check if an existing blueprint already covers it. If yes, follow it.
+        3. If no blueprint exists:
+           - Draft a blueprint in .ai-config/rules/blueprints/.
+           - Review and approve the blueprint (human review, possibly AI‑assisted).
+           - Publish the blueprint (commit to repo).
+        4. Only then begin implementation that follows the new blueprint.
+
+   3.6 Exceptions
+        - Research spikes: temporary experimental branches may explore new technology without a blueprint, but the spike must be explicitly labelled as such and must never merge to the main branch without the required blueprint.
+        - Emergencies: if a production incident requires an immediate fix using a pattern not yet documented, the fix may be applied, but a blueprint must be retroactively created within 24 hours as part of the debriefing process.
+
+4. Examples
+   A developer suggests adding a Redis cache. The AI assistant detects "new technology" and responds: "This introduces Redis. Per blueprint-before-code, we need a caching-blueprint.txt before implementing. Let's draft one." The blueprint is created, approved, and then the implementation begins.
+
+5. Enforcement
+   - Code reviews must reject any PR that introduces new technology/patterns without a corresponding blueprint.
+   - The AI‑assisted review checklist (code_reviews.md) will include an entry: "No new technology/pattern introduced without an approved blueprint."
+   - Periodic audits (manual for now, possibly automated later) will scan for libraries or patterns that lack blueprints.
+
+6. Relationship to the Manifesto and Other Blueprints
+   This blueprint directly implements:
+   - Manifesto Principle 1 (Top‑Down Governance) – Blueprints precede Code.
+   - Manifesto Principle 2 (Continuous Evolution) – New requirements drive blueprint updates before code changes.
+   - Manifesto Principle 19 (Simplicity) – Every technology addition is justified and documented.
+   - Manifesto Principle 21 (Uniformity) – One way over many; standards are documented, not tribal knowledge.
+
+7. References
+   - Design Docs / RFCs (Google, Uber)
+   - Architecture Decision Records (Michael Nygard)
+   - Specification by Example / BDD (Gojko Adzic)
+   - Living Documentation (Cyrille Martraire)
+
+> Without a blueprint, code is unauthorised invention; with a blueprint, it’s intentional architecture.

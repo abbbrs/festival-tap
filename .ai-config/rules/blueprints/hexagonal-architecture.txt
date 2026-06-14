@@ -1,0 +1,141 @@
+Hexagonal Architecture Blueprint – Beer Tap Dispenser
+
+1. Purpose
+   Define the mandatory package structure, naming conventions, and dependency rules for the hexagonal (ports & adapters) architecture. Implement Manifesto Principles 4, 5, and 6. Provide a mechanically enforceable reference for ArchUnit tests and code reviews.
+
+2. Scope
+   Applies to the backend monolith and any future microservices extracted from it. Covers domain, application, and infrastructure layers. Excludes frontend and deployment infrastructure.
+
+3. Core Content
+
+   3.1 Package Structure (tree view)
+        Root package: com.festival.tap
+
+        com.festival.tap
+        ├── domain
+        │   ├── model
+        │   │   ├── dispenser
+        │   │   │   ├── Dispenser.java
+        │   │   │   ├── FlowVolume.java
+        │   │   │   └── Status.java
+        │   │   └── usage
+        │   │       └── UsageEvent.java
+        │   ├── port
+        │   │   ├── in
+        │   │   │   ├── dispenser
+        │   │   │   │   ├── command
+        │   │   │   │   │   ├── CreateDispenserCommand.java
+        │   │   │   │   │   └── ChangeStatusCommand.java
+        │   │   │   │   ├── CreateDispenserUseCase.java
+        │   │   │   │   ├── ListDispensersUseCase.java
+        │   │   │   │   └── ChangeDispenserStatusUseCase.java
+        │   │   │   └── usage
+        │   │   │       ├── command
+        │   │   │       │   └── GetStatsCommand.java
+        │   │   │       └── GetDispenserStatsUseCase.java
+        │   │   └── out
+        │   │       ├── dispenser
+        │   │       │   └── DispenserRepository.java
+        │   │       └── event
+        │   │           └── EventPublisher.java
+        │   └── service
+        │       └── PriceCalculator.java
+        │
+        ├── application
+        │   └── service
+        │       ├── dispenser
+        │       │   ├── CreateDispenserService.java
+        │       │   ├── ToggleDispenserService.java
+        │       │   └── StatsService.java
+        │       └── usage
+        │
+        └── infrastructure
+            ├── rest
+            │   └── dispenser
+            │       ├── DispenserController.java
+            │       ├── CreateDispenserRequest.java
+            │       ├── StatusChangeRequest.java
+            │       ├── DispenserResponse.java
+            │       └── StatsResponse.java
+            ├── persistence
+            │   └── dispenser
+            │       ├── JpaDispenserRepository.java
+            │       ├── DispenserEntity.java
+            │       └── UsageEventEntity.java
+            ├── messaging
+            │   └── kafka
+            │       ├── KafkaEventPublisher.java
+            │       └── TapEventConsumer.java
+            └── config
+                ├── SecurityConfig.java
+                └── KafkaConfig.java
+
+   3.2 Layer Dependency Rules
+        - domain must not import any class from application or infrastructure.
+        - domain must not import any Spring, JPA, Kafka, Jackson, or other framework annotations or classes.
+        - domain may use only standard Java (java.*, javax.*), Lombok (optional), and its own interfaces.
+        - application may import domain classes and interfaces, but never infrastructure.
+        - infrastructure may import domain and application, but its internal adapters must depend on abstractions (port interfaces), not on each other directly.
+
+   3.3 Port Naming Conventions (Inbound)
+        - Inbound port interfaces: placed in domain/port/in/<feature>/.
+          - UseCase interface: named with a clear verb+noun, e.g., CreateDispenserUseCase. It declares a single method that takes a Command object (from the command sub-package) and returns a result (or void).
+          - Command objects: placed in domain/port/in/<feature>/command/. These are immutable data carriers (records) that hold all input parameters for the use case. Naming: <UseCaseName>Command (e.g., CreateDispenserCommand). Commands are part of the domain contract; they must have zero framework dependencies.
+        - Outbound port interfaces (repositories, publishers): placed in domain/port/out/<feature>/, named after the resource or action, e.g., DispenserRepository, EventPublisher.
+
+   3.4 Adapter Naming Conventions
+        - REST controllers: in infrastructure/rest/<feature>/, suffixed with Controller. They map HTTP request DTOs (which are infrastructure concerns) to domain Command objects, call the use case, and convert domain responses to HTTP response DTOs.
+        - DTOs: in the same rest package, named with Request or Response suffix, immutable (Java records). They are distinct from domain Command objects.
+        - Persistence adapters: in infrastructure/persistence/<feature>/, implement the outbound repository port. JPA implementations are prefixed with Jpa, e.g., JpaDispenserRepository.
+        - Messaging adapters: in infrastructure/messaging/<feature>/, implement EventPublisher (producer) or use @KafkaListener (consumer). Class names reflect the technology.
+        - Configuration classes: in infrastructure/config/, standard Spring @Configuration.
+
+   3.5 Domain Model Rules
+        - Domain entities are immutable Java records (or classes with private constructors, no setters). All state changes produce a new instance.
+        - Value objects like FlowVolume are records, with static factory methods for validation (Manifesto Principle 6).
+        - The domain does not throw framework-specific exceptions. Only domain exceptions (extending a base FestivalException) are allowed.
+
+   3.6 Application Layer Rules
+        - Application services implement inbound port interfaces. They orchestrate domain objects and outbound ports.
+        - They must not have framework dependencies (no @Service, @Transactional on the service itself; transactions are handled in infrastructure aspects or adapter callers).
+        - Each service method typically does: (1) load entity from repository, (2) call domain logic, (3) save via repository, (4) publish events via EventPublisher.
+
+   3.7 Infrastructure Adapter Rules
+        - Controllers: handle HTTP, validate DTOs, convert to Command objects, call application service (inbound port), return ResponseEntity. Never contain business logic.
+        - Persistence: JPA entities are separate from domain entities. The repository adapter maps between domain model and JPA entity. Optimistic locking: JPA @Version on JPA entity; the version is exposed via ETag in REST (see rest-api-design.txt).
+        - Messaging: Kafka adapters serialize domain events to JSON and publish. Consumers deserialize and invoke application services. Dead-letter handling is mandatory.
+
+   3.8 Configuration and Wiring
+        - Dependency injection is constructor-based (no field injection).
+        - Use Spring profiles (e.g., "kafka", "production") to enable/disable adapters. In-memory implementations of outbound ports are allowed for local development and testing.
+        - Auto-configuration classes for shared modules (shared-common) register filters, exception handlers, etc.
+
+4. Examples
+   The package structure tree in section 3.1 serves as the primary example. For a concrete use case, see the file organization of the backend module in the repository.
+
+5. Enforcement
+   - ArchUnit tests in shared-architecture-testing verify:
+     - domain does not depend on infrastructure or Spring/JPA/Kafka.
+     - application does not depend on infrastructure.
+     - inbound ports are in domain/port/in, and their commands are in domain/port/in/*/command.
+     - outbound ports are in domain/port/out.
+     - controllers reside in infrastructure/rest.
+     - DTOs (infrastructure) have no business logic (only validation annotations allowed).
+     - Domain Command objects are records and reside in the command sub-package.
+   - CI build fails on violation.
+
+6. Relationship to Other Blueprints
+   - rest-api-design.txt – DTO design, status codes, ETag, versioning.
+   - domain-modeling.txt – entity/value object rules.
+   - code-style.txt – naming, formatting, static factories.
+   - architecture-testing.txt – ArchUnit test patterns.
+   - error-handling.txt – exception hierarchy and global handler.
+   - logging-observability.txt – correlation ID in adapters.
+
+7. References
+   - Alistair Cockburn, “Hexagonal Architecture” (https://alistair.cockburn.us/hexagonal-architecture/)
+   - Spring Modulith documentation (https://docs.spring.io/spring-modulith/reference/)
+   - ArchUnit User Guide (https://www.archunit.org/)
+   - Manifesto Principles 4, 5, 6
+
+> Hexagonal architecture is the spine of the project; without mechanical enforcement it is just a suggestion.

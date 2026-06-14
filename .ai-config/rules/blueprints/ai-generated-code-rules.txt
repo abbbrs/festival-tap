@@ -1,0 +1,106 @@
+AI-Generated Code Quality Rules – Beer Tap Dispenser
+
+1. Purpose
+   Define mandatory prohibitions for AI-assisted code generation in production, ensuring AI output meets the same quality and security standards as human-written code. Implements Manifesto Principle 20 (AI as Catalyst) and Principle 19 (Complexity is a Liability).
+
+2. Scope
+   Applies to all committed production code (main branch and feature branches intended for merge). Research spikes and temporary experiments are excluded, but must not be merged without full review.
+
+3. Core Content
+   3.1 Typical AI Misbehaviours (The “Forbidden” List)
+       The following categories of AI‑generated output must never appear in committed production code:
+
+       1. Hallucinated Imports, APIs, or Libraries
+          - Importing classes or packages that do not exist in the configured dependencies.
+          - Calling methods that are not actually present on an object.
+          - Referencing configuration keys or environment variables that are never defined.
+
+       2. Deprecated or Vulnerable Constructs
+          - Use of deprecated Java/Spring/Angular APIs.
+          - Use of known-vulnerable library versions (CVEs).
+          - Insecure patterns (e.g., hard‑coded credentials, disabled CSRF without comment).
+
+       3. Ignoring Project Conventions
+          - Code placed in wrong package or module (violating hexagonal layout).
+          - Naming that contradicts the code-style blueprint (e.g., camelCase for classes, wrong test naming).
+          - Framework imports within domain packages (Principle 5 violation).
+
+       4. Missing or Incorrect Error Handling
+          - Returning null (violates Principle 8).
+          - Swallowing exceptions without log or rethrow.
+          - Catching Exception generically without documented justification.
+          - Producing controllers that do not map errors to the standard ApiError contract.
+
+       5. Non‑Compilable or Logically Broken Code
+          - Missing closing braces, semicolons, or imports.
+          - Type mismatches (e.g., passing String where UUID expected).
+          - Logic that contradicts the spec (e.g., computing total_spent incorrectly).
+
+       6. Placeholder or Stub Content
+          - // TODO, // FIXME, // implement later comments without a tracking ticket.
+          - Method bodies that return a hardcoded value null / 0 / "" in production code.
+          - “Mock” implementations passed off as real adapters.
+
+       7. Overly Complex or Unnecessary Abstractions
+          - Premature introduction of patterns (CQRS, Event Sourcing) not required by the spec.
+          - Utility classes or “helpers” that duplicate existing library functions.
+          - Deep inheritance hierarchies when a single record would suffice.
+
+       8. Misleading or False Comments
+          - Comments describing behaviour that the code does not implement.
+          - Javadoc that repeats the method name without adding value.
+          - Comments left over from a different context (e.g., “User service” in a Dispenser module).
+
+       9. Inconsistent Formatting
+          - Indentation, line breaks, or brace style that violates the project's code style.
+          - Non‑standard ordering of modifiers (e.g., public static final vs public final static).
+
+       10. Secrets or PII Exposure
+           - API keys, passwords, or tokens embedded in source code.
+           - Personal Identifiable Information (PII) in logs or comments (even fake PII in examples).
+
+       11. Missing or Worthless Tests
+           - Tests that never fail (e.g., assertTrue(true)).
+           - Tests without assertions.
+           - Unit tests that start Spring context (violates test pyramid).
+           - Acceptance scripts with fixed sleep commands or no cleanup.
+
+       12. Non‑Idiomatic or Over‑Engineered Solutions
+           - Implementing a custom collection when a standard library would suffice.
+           - Using reflection or bytecode manipulation for trivial tasks.
+           - Adding a dependency without documenting it (violates technology-selection-principles.md).
+
+   3.2 Rules for Production Code
+       1. All AI‑generated code must be reviewed by a human – no piece of AI output may be committed without manual inspection.
+       2. Any code exhibiting one or more of the forbidden behaviours must be rejected in the review or by automated checks (linting, ArchUnit, compilation).
+       3. The AI assistant must not generate code for a new technology/pattern unless a corresponding blueprint exists (see blueprint-before-code.txt).
+       4. The AI assistant must not use libraries that are not already listed in the project’s dependencies (Maven pom.xml) without first proposing an ADR and a blueprint.
+       5. Generated tests must follow the same quality standards as hand‑written tests (Principle 13). They must be part of the test suite and fail when the contract is broken.
+       6. No generated code may introduce new configuration keys or environment variables without updating the appropriate documentation and application.properties template.
+
+4. Examples
+   Bad: import com.nonexistent.Utils;  // hallucinated
+   Bad: return null;                    // no-null violation
+   Good: throw new DispenserNotFoundException(id);  // explicit domain exception
+
+5. Enforcement
+   - Automated: ArchUnit rules (forbidden imports, package layering), Checkstyle/PMD for formatting and code smells, dependency‑check for CVEs.
+   - CI pipeline: Must reject builds that contain known forbidden patterns (grep for TODO, hardcoded strings that look like secrets, etc.).
+   - Code review checklist (code_reviews.md): Must include an explicit item: “AI‑generated code: no hallucinated APIs, no placeholders, no missing error handling, follows project conventions.”
+
+6. Relationship to Manifesto and Other Blueprints
+   - Manifesto Principle 20 (AI as Catalyst) – AI must elevate quality, not degrade it.
+   - Manifesto Principle 19 (Complexity is a Liability) – AI must not introduce unjustified complexity.
+   - blueprint-before-code.txt – Gating mechanism for new technology.
+   - code-style.txt – Formatting and naming conventions.
+   - error-handling.txt – Mandatory error contracts.
+   - architecture-testing.txt – How ArchUnit enforces these rules.
+
+7. References
+   - Google Engineering Practices – Code Review (https://google.github.io/eng-practices/review/)
+   - OWASP Secure Coding Practices (https://owasp.org/www-project-secure-coding-practices-quick-reference-guide/)
+   - ArchUnit User Guide (https://www.archunit.org/)
+   - Checkstyle (https://checkstyle.sourceforge.io/)
+   - Dependency-Check (https://owasp.org/www-project-dependency-check/)
+
+> AI is a tool, not an excuse. Production code must look like it was written by a careful, consistent team – regardless of its origin.

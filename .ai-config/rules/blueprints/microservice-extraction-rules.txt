@@ -1,0 +1,59 @@
+Microservice Extraction Rules Blueprint – Beer Tap Dispenser
+
+1. Purpose
+   Define the objective, non‑negotiable conditions under which a component may be extracted from the modular monolith into a separate microservice. This blueprint implements Manifesto Principle 19 (Complexity is a Liability; Simplicity is a Feature) and ensures that microservices are introduced only when their benefits demonstrably outweigh the added operational complexity.
+
+2. Scope
+   Applies to the backend monolith and any future services. Extraction decisions must satisfy at least one of the defined conditions. This blueprint does not cover the technical implementation of microservices (e.g., service discovery, communication protocols), which would require additional blueprints.
+
+3. Core Content
+
+   3.1 Principle
+        Any decision to split out a microservice from the monolith must satisfy at least one of the following conditions, and must be documented in a new Architecture Decision Record (ADR).
+
+   3.2 Conditions for Extraction
+
+        Condition 1 – Independent Scaling
+          The component must be scaled horizontally at a different rate than the rest of the system.
+          Example: LLM inference instances may need to scale independently of the REST API when inference demand spikes during peak festival hours.
+
+        Condition 2 – Independent Deployment
+          The component’s release cycle is significantly faster or decoupled from the main application.
+          Example: Continuous updates to the fraud detection model require deployments that must not touch the stable tap management code.
+
+        Condition 3 – Resource Isolation
+          The component’s resource usage (CPU, memory, I/O) threatens the stability of the main API, even after tuning its internal thread pool.
+          This must be proven by profiling data, not assumed.
+          Example: A local LLM running in the same JVM process saturates CPU for seconds, causing request timeouts; moving it to a sidecar or separate service restores API responsiveness.
+
+        Condition 4 – Team Autonomy
+          Different teams/owners need to develop, test, and deploy parts independently.
+          Example: A separate team is responsible for the real‑time dashboard and requires its own CI/CD pipeline and deployment schedule.
+
+        Condition 5 – Technology Divergence
+          The component genuinely requires a different technology stack that cannot run within the same process.
+          Example: A Python‑based machine learning service for inebriation detection (future) cannot be embedded in a JVM‑based monolith without prohibitive overhead.
+
+   3.3 Default Rule
+        If none of these conditions are met, the feature must remain an adapter inside the modular monolith.
+        The hexagonal architecture already provides the isolation necessary for independent evolution; physical separation is an exceptional measure, not the default.
+
+4. Examples
+   The examples under each condition (above) illustrate concrete scenarios that may trigger extraction. They are not exhaustive but serve as a guide for evaluation.
+
+5. Enforcement
+   - Every proposed extraction must be justified in a new ADR that explicitly references which condition(s) are satisfied.
+   - The ADR must include profiling data or team structure evidence where applicable (especially for Condition 3 and Condition 4).
+   - The extraction must preserve the domain contracts; the core domain must remain completely unchanged.
+   - Code review checklist (code_reviews.md) will flag any extraction not accompanied by an ADR.
+
+6. Relationship to Manifesto and Other Blueprints
+   This blueprint implements Manifesto Principle 19 (“Complexity is a liability; Simplicity is a feature”) and is referenced by ADR‑0001 (Modular Monolith with Escape Hatch). It complements the hexagonal‑architecture.txt blueprint by clarifying when the monolith boundary may be crossed.
+
+7. References
+   - ADR-0001 – Architectural Approach: Modular Monolith with Event‑Driven Core and Escape Hatch
+   - Manifesto Principle 19
+   - ThoughtWorks Technology Radar – Microservices (https://www.thoughtworks.com/radar/techniques/microservices)
+   - Martin Fowler, “Microservices Prerequisites” (https://martinfowler.com/bliki/MicroservicePrerequisites.html)
+
+> A microservice is not a default choice; it is a carefully justified architectural exception.

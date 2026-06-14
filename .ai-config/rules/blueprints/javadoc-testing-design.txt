@@ -1,0 +1,155 @@
+Javadoc Design Blueprint – Testing Code
+
+1. Purpose
+   Define mandatory Javadoc standards for all test classes and helper classes
+   in the Beer Tap Dispenser project. These rules ensure that every test is
+   self‑documenting, its purpose and invariants are immediately understandable,
+   and failures can be traced back to business risks. Implements Manifesto
+   Principle 15 (Documentation as Code) and extends the production Javadoc
+   blueprint (`javadoc-design.txt`).
+
+2. Scope
+   Applies to all test source sets (unit, integration, concurrency, acceptance
+   test scripts) under `src/test`. Covers test classes, base test classes, and
+   test helper/arrangement classes. Does not apply to production code (covered
+   by `javadoc-design.txt`).
+
+3. General Test Javadoc Principles
+   - Every test class, test method, and reusable arrangement helper must have a
+     Javadoc comment.
+   - The documentation must describe **what** behaviour is being verified and
+     **why** it matters, not the implementation details of the test.
+   - Use the same HTML heading hierarchy as production code: <h1> for class
+     level, <h2> for major sections, <h3> for test methods, <h4> for
+     sub‑sections within a test method.
+   - Use {@link} to reference the production class or method under test,
+     arrangement helpers, and related base classes.
+   - Use {@code} for inline code, expected values, and HTTP status codes.
+   - Use <b> for emphasis on key terms.
+   - Lists: <ol> for ordered steps, <ul> for unordered bullets.
+   - Document any preconditions (data setup) and postconditions (expected state
+     after test).
+   - If a test is non‑deterministic (e.g., concurrency), mention the thread
+     count, synchronisation mechanism, and acceptable variance.
+
+4. Class‑Level Javadoc (Test Classes)
+   Template for a typical test class (e.g., DispenserControllerIntegrationTest,
+   ChangeDispenserStatusConcurrentTest):
+
+   /**
+    * <h1>TestClassName – Purpose of the Test Suite</h1>
+    *
+    * <p>One‑paragraph overview of what component/feature is tested and the
+    *    testing strategy (e.g., full Spring Boot context, web slice, pure unit
+    *    test).</p>
+    *
+    * <h2>Design – Arrangement via Core Ports</h2>
+    * <p>Describe how test data is set up. Prefer using inbound port interfaces
+    *    (use cases) and outbound port interfaces (repositories) rather than
+    *    direct database manipulation. This keeps tests adapter‑agnostic.
+    *    For concurrency tests, use a shared arrangement helper that creates
+    *    known initial state (e.g., a registered dispenser).</p>
+    *
+    * <h2>Test Environment</h2>
+    * <p>Describe the Spring configuration: annotations like
+    *    {@code @SpringBootTest(webEnvironment = RANDOM_PORT)},
+    *    {@code @WebMvcTest}, {@code @DataJpaTest}, profiles, and any important
+    *    transaction/isolation settings. Note when there is no
+    *    {@code @Transactional} at class level (e.g., concurrency tests).</p>
+    *
+    * <h2>Business Risks if these Tests Fail</h2>
+    * <p>Briefly state the production impact (e.g., "P0 – lost updates on
+    *    concurrent tap status changes", "P1 – incorrect revenue calculation").</p>
+    *
+    * @see DispenserController
+    * @see CreateDispenserUseCase
+    * @see BaseIntegrationTest
+    */
+
+   For base test classes (e.g., BaseConcurrentIntegrationTest), document the
+   shared infrastructure they provide and how subclasses should use it.
+
+5. Method‑Level Javadoc (Test Methods)
+   Template for a single test method:
+
+   /**
+    * <h3>Human‑readable title – Expected Outcome</h3>
+    *
+    * <p>Tests {@link DispenserController#changeStatus(UUID, StatusChangeRequest)}
+    *    under parallel execution. One sentence summarising the concurrency
+    *    invariant (e.g., "only one of ten concurrent close requests may succeed;
+    *    others receive 412 Precondition Failed").</p>
+    *
+    * <h4>Test Scenario</h4>
+    * <ol>
+    *   <li><b>Arrangement</b> – what data is created, using which helpers
+    *       (e.g., arrange an open dispenser via
+    *       {@code ChangeDispenserStatusUseCase}).</li>
+    *   <li><b>Execution</b> – how the action is performed (HTTP requests
+    *       from multiple threads, synchronised with {@code CountDownLatch},
+    *       using {@code TestRestTemplate}).</li>
+    *   <li><b>Verification</b> – what final state or responses are checked
+    *       (e.g., count of 200 vs 412 responses, database version increment).</li>
+    * </ol>
+    *
+    * <h4>Assertions & business risks if they fail</h4>
+    * <ul>
+    *   <li><b>Exactly one 200 OK</b><br>
+    *       Consequence of multiple successes: lost updates, double charges.</li>
+    *   <li><b>Total successes + conflicts = thread count</b><br>
+    *       Missing responses indicate unhandled exceptions (500 errors).</li>
+    *   <li><b>Final version = initial version + successes</b><br>
+    *       Lost‑update risk if version count does not match.</li>
+    * </ul>
+    *
+    * <p><b>Note:</b> Mention any special considerations (thread count,
+    *    timeout, acceptable flakiness range).</p>
+    *
+    * @see DispenserController#changeStatus(UUID, StatusChangeRequest)
+    */
+
+   For unit tests that use mocks, the "Execution" step may describe a direct
+   service method call; the "Verification" step includes Mockito assertions.
+
+6. Arrangement Helper Classes
+   Dedicated classes that set up test data (e.g., TestDataFactory,
+   DispenserArranger) must have class‑level Javadoc explaining their purpose,
+   the default entities they create, and any cleanup guarantees. Each public
+   factory method should have @param/@return documentation.
+
+7. Formatting Conventions (same as production Javadoc)
+   - Headings: <h1> class, <h2> major sections, <h3> test methods,
+     <h4> sub‑sections.
+   - Paragraphs: always wrap in <p>…</p>.
+   - Code references: {@link} for methods/classes, {@code} for inline code.
+   - Emphasis: <b> for key terms.
+   - Lists: <ol> for ordered steps, <ul> for unordered bullets.
+   - Line breaks: <br> after each bold assertion.
+   - Escape HTML entities inside {@code}.
+
+8. Examples
+   See the well‑documented test classes in the project for reference once
+   they are created:
+   - Concurrent integration test: DispenserConcurrentIntegrationTest (future)
+   - Arrangement helper: DispenserTestFactory (future)
+   - Base class: BaseConcurrentIntegrationTest (future)
+
+9. Enforcement
+   - Code review checklist (code_reviews.md) must include: "Test Javadoc
+     follows javadoc-testing-design.txt – all required sections present."
+   - ArchUnit test (future) can verify that test methods have Javadoc.
+   - CI may run a custom tool to check presence of mandatory headings.
+
+10. Relationship to Other Blueprints
+    - javadoc-design.txt – production Javadoc rules (this blueprint extends
+      them for tests).
+    - code-style.txt – formatting conventions for Javadoc comments.
+    - hexagonal-architecture.txt – package structure (test packages mirror
+      production but may add concurrent, arrangement sub‑packages).
+    - testing-suite-design.txt – overall testing strategy (unit, integration,
+      concurrency).
+
+11. References
+    - Effective Java, 3rd Edition (Josh Bloch) – Items 41‑43
+    - Oracle Javadoc Guide
+    - Manifesto Principle 15 (Documentation as Code)

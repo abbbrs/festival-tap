@@ -1,0 +1,35 @@
+Integration Concurrency Testing Blueprint – Beer Tap Dispenser
+
+1. Purpose
+   Define how to test concurrent operations (e.g., simultaneous tap status changes) to ensure optimistic locking and data integrity under concurrent access.
+
+2. Scope
+   Applies to integration tests that simulate concurrent requests to application services. Uses the same port‑only dependency rule as integration testing.
+
+3. Core Content
+   3.1 Goal
+       Verify that optimistic concurrency control (via ETag/If‑Match or version column) prevents lost updates and returns appropriate conflict responses (412 Precondition Failed or optimistic lock exception).
+   3.2 Approach
+       - Use multiple threads or an executor within a test to trigger concurrent service calls.
+       - Ensure the test uses only port interfaces; no direct database access.
+       - Assert that only one thread succeeds and the others receive a concurrency conflict.
+   3.3 Tools
+       - Java concurrency utilities (Executors, CountDownLatch) or testing frameworks like Awaitility.
+   3.4 Example scenario (to be detailed)
+       - Two threads attempt to close the same dispenser simultaneously. One succeeds, the other gets a conflict.
+
+4. Examples
+   (To be added)
+
+5. Enforcement
+   - ArchUnit rule for port‑only imports in concurrency test classes.
+   - These tests must pass in CI.
+
+6. Relationship to Manifesto and Other Blueprints
+   Implements Manifesto Principle 14 (Persistence‑Agnostic Reliability). References integration-testing.txt, rest-api-design.txt.
+
+7. References
+   - ArchUnit FreezingArchRule (for concurrency baselines)
+   - Java Concurrency in Practice
+
+Status: Draft – Deferred

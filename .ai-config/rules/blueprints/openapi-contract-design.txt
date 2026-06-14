@@ -1,0 +1,107 @@
+OpenAPI Contract Design Rules (Jackson 3 / Spring Boot 4)
+
+Purpose
+Prevent the recurring nullable: true crisis seen during the GPS Tag API rollout.
+The rules below guarantee that generated DTOs compile, pass JSON serialisation
+tests, and do not require deprecated Jackson‑2 compatibility hacks.
+
+Rule 1 – Forbid nullable: true
+- Never use nullable: true in any schema property.
+- Express optionality via the required array: a field present in the schema
+  but not listed in required is already optional.
+- The only exception is when the generator and all test infrastructure are
+  proven to support Jackson 3 – which is currently not the case.
+
+Rule 2 – Generator Configuration
+- Always add <openApiNullable>false</openApiNullable> inside the
+  <configOptions> of the openapi-generator-maven-plugin (backend pom.xml).
+- This prevents the generator from emitting JsonNullable<T> wrappers and
+  avoids the jackson-databind-nullable dependency entirely.
+
+Rule 3 – Dependency Hygiene
+- Never mix Jackson 2 (com.fasterxml.jackson) and Jackson 3
+  (tools.jackson) libraries inside the same Maven module – especially
+  inside the openapi-generator-maven-plugin dependencies.
+- If you see a NoSuchMethodError at generation time, check for
+  jackson-databind-nullable or any old Jackson 2 dependency leaked into
+  the plugin classpath.
+
+Rule 4 – DTO Testing Contract
+- Every new endpoint that uses generated DTOs must have a corresponding
+  pure @WebMvcTest that serialises/deserialises requests with
+  optional fields without extra configuration.
+- The test must not import Jackson2ObjectMapperBuilderCustomizer,
+  JsonNullableModule, or any deprecated Jackson‑2 compatibility class.
+- A dedicated test class (e.g., GpsTagControllerNullFieldTest) is mandatory
+  when optional UUID fields are present.
+
+Rule 5 – Troubleshooting Missing DTOs
+- If generated DTOs suddenly disappear from the classpath, the OpenAPI spec
+  is the first place to check – endpoints without a schema are silently
+  skipped.
+- After cleaning stale files, always run:
+  mvn clean compile -pl backend
+  to regenerate and verify the DTOs.
+
+Rule 6 – Avoid Generated Inner Enums for Status Fields
+- For properties that represent a small, stable set of values (e.g. ACTIVE,
+  INACTIVE), use a plain string with a description instead of using
+  enum in the schema.
+- The adapter (controller or service) must perform the string‑to‑domain‑enum
+  conversion manually.
+- This prevents NoClassDefFoundError caused by missing inner enum class
+  files after a clean rebuild, and removes a fragile dependency on the
+  OpenAPI generator’s inner‑class output.
+
+Preferred:
+  status:
+    type: string
+    description: One of ACTIVE, INACTIVE
+
+Forbidden:
+  status:
+    type: string
+    enum: [ACTIVE, INACTIVE]
+
+Rule 7 – Prefix Generated DTOs with "Api" (Directly in OpenAPI Spec)
+
+Background
+The openapi-generator-maven-plugin's spring generator has unstable support for
+the configuration options <apiNameSuffix> and <modelNamePrefix>. These options
+are often ignored or misapplied (e.g., prefixing external types like
+StreamingResponseBody). Relying on them leads to silent failures and broken
+generation.
+
+Therefore, the ONLY reliable way to prefix generated DTOs is to name the
+schemas directly in swagger.yaml with the desired prefix (e.g., ApiDispenser,
+ApiCreateDispenserRequest).
+
+Rule
+- All schema names in components/schemas MUST be prefixed with "Api".
+- Example:
+    components:
+      schemas:
+        ApiDispenser: ...
+        ApiCreateDispenserRequest: ...
+- All $ref references MUST use the prefixed names.
+- The generator configuration options <apiNameSuffix> and <modelNamePrefix>
+  are **unstable** and **NOT relied upon**. They may be kept in pom.xml as
+  inert documentation (commented out or left as non‑functional placeholders)
+  but must never be considered effective. Prefixed schema names in the
+  OpenAPI spec are the source of truth.
+
+Generator configuration (pom.xml) should contain only stable options:
+  <configOptions>
+      <openApiNullable>false</openApiNullable>
+      <useSpringBoot3>true</useSpringBoot3>
+      <useJakartaEe>true</useJakartaEe>
+  </configOptions>
+If <apiNameSuffix> or <modelNamePrefix> are present, they should be
+commented or clearly marked as non‑functional.
+
+Business Risk if these Rules are Ignored
+P0 – Broken build – NoSuchMethodError or missing classes crashes generator or tests.
+P1 – Hidden defects – silent deserialisation failures pass unit tests
+but break production.
+P2 – Layer confusion – Generated DTOs collide with domain commands,
+breaking hexagonal isolation.

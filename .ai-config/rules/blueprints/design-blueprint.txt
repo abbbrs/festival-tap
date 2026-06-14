@@ -1,0 +1,71 @@
+Blueprint Design Blueprint – Beer Tap Dispenser
+
+This blueprint defines the mandatory structure and content requirements for every blueprint in the project. It ensures consistency, completeness, and enforceability of all architectural and process documentation, as demanded by Manifesto Principles 1 (Top‑Down Governance) and 15 (Documentation as Code).
+
+1. PURPOSE
+To provide a single, unambiguous template for all blueprints so that every new technology, pattern, or cross‑cutting concern is documented in a predictable, reviewable, and enforceable way.
+
+2. SCOPE
+This blueprint applies to every document placed in .ai-config/rules/blueprints/. It does not apply to ADRs (which follow the ADR format in .ai-config/decisions/), Manifesto, or README files. All new blueprints must be created following this template; existing blueprints should be updated to comply over time.
+
+3. MANDATORY SECTIONS
+Every blueprint must contain the following sections, in this order:
+
+  3.1 Title
+       A short, descriptive name that clearly states the blueprint's subject (e.g., "REST API Design", "Hexagonal Architecture").
+
+  3.2 Purpose
+       A concise statement explaining why this blueprint exists and what it governs. Must reference the Manifesto principle(s) it implements.
+
+  3.3 Scope
+       Defines the boundaries of the blueprint: what technologies, layers, or components it covers, and what is explicitly excluded.
+
+  3.4 Core Content
+       The body of the blueprint, structured logically with numbered sections. This can include:
+       - Rules: mandatory, non‑negotiable statements (e.g., "All domain classes must be immutable").
+       - Guidelines: recommended practices that allow exceptions if justified.
+       - Procedures: step‑by‑step processes (e.g., baseline updates).
+       - Tables: for mappings, status codes, etc. (plain text tables using spaces or pipes).
+       The content must be clear enough for a developer (human or AI) to implement and for a reviewer to verify compliance.
+
+  3.5 Examples (if applicable)
+       Provide concrete, minimal examples (code snippets, command lines, JSON payloads) that illustrate the rules. Examples must be directly applicable and avoid irrelevant detail. If no example is needed, this section may be omitted.
+
+  3.6 Enforcement
+       Describes how compliance with the blueprint will be verified:
+       - Automated checks (ArchUnit, lint, CI scripts).
+       - Code review checklist entries (to be added to code_reviews.md).
+       - Acceptance criteria for user stories that implement this blueprint.
+       Must be specific enough for a reviewer to apply. If a rule cannot be automatically enforced, state how manual review will catch violations.
+
+  3.7 Relationship to Manifesto and Other Blueprints
+       Lists the Manifesto principles and other blueprints referenced or affected. Also notes any blueprints that this one supersedes or conflicts with. This ensures traceability and prevents contradictions.
+
+  3.8 References (optional)
+       External sources of best practices, standards, or literature that influenced the blueprint. Must include accessible URLs or document titles.
+
+  3.9 Revision History (optional)
+       A table of changes (date, version, author, summary) if the blueprint evolves over time.
+
+4. FORMATTING RULES
+- Format: plain text (.txt). No Markdown, no HTML. Only ASCII characters.
+- Indentation: Use 2 spaces for sub‑sections, no tabs.
+- Line length: Maximum 80 characters (exceptions allowed for code examples and tables).
+- Tables: Use pipe (|) or aligned columns with spaces. No decorative characters.
+- Headings: Numbered sections (1., 2., 2.1, etc.) with a blank line before each.
+- No decorative dividers, emojis, or special characters.
+
+5. NAMING CONVENTION
+File names must be lowercase, hyphen‑separated, descriptive, and end with `.txt`. Example: `rest-api-design.txt`, `hexagonal-architecture.txt`. Avoid version numbers in file names; versioning is handled within the file (optional Revision History).
+
+6. ENFORCEMENT OF THIS BLUEPRINT
+- All new blueprints must be reviewed against this template before approval.
+- The code review checklist (code_reviews.md) includes an entry: "Blueprint follows blueprint-design.txt structure and completeness."
+- The AI assistant must propose a blueprint following this structure when the `blueprint-before-code` rule triggers.
+
+7. RELATIONSHIP TO MANIFESTO AND OTHER BLUEPRINTS
+- Implements Manifesto Principle 1 (Top‑Down Governance: Blueprints precede Code) and Principle 15 (Documentation as Code).
+- Must be referenced by the `blueprint-before-code` blueprint as the template to follow.
+- No other blueprints may contradict the structure defined here; any deviation requires an ADR.
+
+> A blueprint without a consistent structure is like a contract without clauses – open to misinterpretation and impossible to enforce.
