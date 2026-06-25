@@ -26,7 +26,7 @@ Built as a **modular monolith** using **Hexagonal Architecture** and **Event Sou
 - **Public Bar**: Real-time pouring with auto-close at 0.15 L
 - **Authentication**: Basic Auth (`admin` / `admax`) for admin endpoints
 - **API**: REST + OpenAPI 3.0
-- **Quality**: ArchUnit (hexagonal + Open/Closed), contract tests, cURL acceptance tests
+- **Quality**:  pure unit-tests for business logic, sliced tests for adapters, concurrency tests, integration tests, user-story-driven cURL acceptance tests, ArchUnit (hexagonal boundaries + Open-Closed freezing), and frontend tests; each architectural layer is tested with the most appropriate non-overlapping test suite, keeping the overall test pyramid non-redundant, with each tier decreasing in size from bottom (fast unit tests) to top (slow integration tests); out-ports have contract tests (single test suite that all implementations must pass).
 
 ## Quick Start
 
