@@ -6,7 +6,7 @@ import { ApiService, Tap } from '../../core/api.service';
 interface TapWithStatus extends Tap {
   status: 'open' | 'close';
   openedAt?: Date;
-  intervalId?: number;
+  intervalId?: ReturnType<typeof setInterval>;  // FIX: Use correct type for browser setInterval
   currentVolume?: number;
 }
 
@@ -42,7 +42,7 @@ export class TapListComponent implements OnInit, OnDestroy {
         console.log('Taps loaded:', data);
         this.taps = data.map(tap => ({ ...tap, status: 'close' }));
         this.loading = false;
-        this.cdr.detectChanges();   // force view update
+        this.cdr.detectChanges();
       },
       error: (err) => {
         console.error(err);

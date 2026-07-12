@@ -1,14 +1,16 @@
 import { TestBed } from '@angular/core/testing';
-import { HttpInterceptorFn } from '@angular/common/http';
+import { AuthInterceptor } from './auth-interceptor';
+import { AuthService } from './auth.service';
 
-import { authInterceptorInterceptor } from './auth-interceptor-interceptor';
-
-describe('authInterceptorInterceptor', () => {
-  const interceptor: HttpInterceptorFn = (req, next) =>
-    TestBed.runInInjectionContext(() => authInterceptorInterceptor(req, next));
+describe('AuthInterceptor', () => {
+  let interceptor: AuthInterceptor;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({});
+    TestBed.configureTestingModule({
+      providers: [AuthService],
+    });
+    const authService = TestBed.inject(AuthService);
+    interceptor = new AuthInterceptor(authService);
   });
 
   it('should be created', () => {
