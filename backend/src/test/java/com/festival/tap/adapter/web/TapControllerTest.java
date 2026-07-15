@@ -13,7 +13,7 @@ import com.festival.tap.core.port.in.command.TapEventCommand;
 import com.festival.tap.infrastructure.rest.dto.ApiCreateDispenserRequest;
 import com.festival.tap.infrastructure.rest.dto.ApiStatusChangeRequest;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
