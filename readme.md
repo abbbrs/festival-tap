@@ -26,7 +26,7 @@ Built as a **modular monolith** using **Hexagonal Architecture** and **Event Sou
 - **Public Bar**: Real-time pouring with auto-close at 0.15 L
 - **Authentication**: Basic Auth (`admin` / `admax`) for admin endpoints
 - **API**: REST + OpenAPI 3.0
-- **Quality**:  pure unit-tests for business logic, sliced tests for adapters, concurrency tests, integration tests, user-story-driven cURL acceptance tests, ArchUnit (hexagonal boundaries + Open-Closed freezing), and frontend tests; each architectural layer is tested with the most appropriate non-overlapping test suite, keeping the overall test pyramid non-redundant, with each tier decreasing in size from bottom (fast unit tests) to top (slow integration tests); out-ports have contract tests (single test suite that all implementations must pass).
+- **Quality**: pure unit-tests for business logic, sliced tests for adapters, concurrency tests, integration tests, user-story-driven cURL acceptance tests, ArchUnit (hexagonal boundaries + Open-Closed freezing), and frontend tests; each architectural layer is tested with the most appropriate non-overlapping test suite, keeping the overall test pyramid non-redundant, with each tier decreasing in size from bottom (fast unit tests) to top (slow integration and e2e tests); cross-technology and inter-microservice communications are covered by contract tests using the **Pact** framework.
 
 ## Quick Start
 
@@ -58,4 +58,9 @@ The Swagger UI is available at: http://localhost:8080/swagger-ui.html
 ### Run All Acceptance Testing Scripts
 ```sh
 user-stories/acceptance/run-all.sh
+```
+
+### Run All Contract (Pact) Tests Scripts
+```sh
+scripts/run-pact-tests.sh
 ```
