@@ -22,7 +22,7 @@ Built as a **modular monolith** using **Hexagonal Architecture** and **Event Sou
 ## Current Features (Stage 1)
 
 - **Backend**: Java 21, Spring Boot 3, append-only in-memory event store, optimistic concurrency
-- **Frontend**: Angular 19 (standalone components) with public bar and admin dashboard
+- **Frontend**: Angular 21 (standalone components) with public bar and admin dashboard
 - **Public Bar**: Real-time pouring with auto-close at 0.15 L
 - **Authentication**: Basic Auth (`admin` / `admax`) for admin endpoints
 - **API**: REST + OpenAPI 3.0
